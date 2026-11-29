@@ -10,12 +10,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **28 modeli w Hermesie (30 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **29 modeli w Hermesie (31 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 28 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.3-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 29 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.3-m1.1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -38,6 +38,11 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Listopad 2026)
+- **Aktualizacja do oMLX `0.8.5.dev1` (build `3993`) & Splash `1.7.3-m1.1`, rekord `Inkling-2-Mini-SPLASH` (`74.9 tok/s`), wdrożenie `ERNIE-5.5-Flash-Preview` i zgłoszenie `jundot/omlx#5753` (28–29 Listopada 2026):**
+  * **Splash `1.7.3-m1.1` & nowy rekord szybkości [`omlx_bench.sh`](omlx_bench.sh) (`bench_results/20261128_220049`):** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.7.3-m1.1`**. W teście **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** osiągnął **PASS `122.0s`** *(w tym ~30.5s jednorazowej kalibracji, 6 tur, `max_prompt=33 055`, `23.06 GB` RAM)* ze skokiem średniej prędkości decode z `57.4` $\rightarrow$ **`74.9 tok/s` (+30.5%!)** — szczyt **`91.6 tok/s`** (TTFT `1.48s`), a w długiej odpowiedzi końcowej @33.1k (`2760` tok.) utrzymał **`62.2 tok/s`** (TTFT **`0.80s`**), jakość **10/10**.
+  * **Pobranie i konfiguracja `baidu/ERNIE-5.5-Flash-Preview` (`29` modeli w Hermesie / `31` w oMLX i OpenCode):** Pobrano pełny checkpoint FP4+FP8 (`155 GiB` na SSD, `162.23 GB` w oMLX, `ernie5_5_moe`, 43 warstwy, 512 eksp. top-10, okno natywne `1M` $\rightarrow$ skonfigurowane `256k`, bundled DSpark `block=7`) i skonfigurowano go w `model_settings*.json` (`trust_remote_code: true`, `mtp_enabled: true`, `temp 1.0`, `top_p 0.95`), `config*.yaml` oraz `opencode.json*`. Zsynchronizowano `./switch-variant.sh 1` i przeładowano oMLX.
+  * **Diagnostyka i zgłoszenie [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753):** Podczas ładowania `ERNIE-5.5-Flash-Preview` na M2 Ultra (`applegpu_g14d`, `mlx 0.32.5`) `omlx/patches/ernie5_5/loading.py:38-45` odrzuca prawidłowe skale `2^-13` z powodu błędu ±1 ULP funkcji Metal GPU `mx.log2()` (10/61 potęg dwójki w `2^-30..2^30`; na CPU `0` błędów). Zgłoszono issue `#5753` z gotowym repro i bezstratną poprawką bitową IEEE-754 (`view(mx.uint32)`); pełny benchmark ERNIE do powtórzenia po wydaniu `oMLX 0.8.5.dev2` (lub lokalnym patchu).
+  * **Naprawa `port_registry` (`commit 1644697`):** Naprawiono brak nagłówka `Authorization` w `/Users/wojcio/Desktop/Devel/port_registry/monitor.py`.
 - **Aktualizacja do oMLX `0.8.4` (build `3980`) & Splash `1.7.3-m1` oraz wdrożenie pary `Inkling-2-Mini` (oMLX vs Splash, 27 Listopada 2026):**
   * **Splash `1.7.3-m1` + drafter `incoai/Inkling-2-Mini-DFlash2` (`944 MB`):** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.7.3-m1`** (natywna obsługa `Inkling-2-Mini` VLM+DFlash2 na M1/M2 `#86`, poprawka błędnych tokenów przy 3–4 równoczesnych żądaniach `#79`/`#80`, dzielony dispatch długiego prefillu `#89`).
   * **oMLX `0.8.4` (`90` pól w `ModelSettings`, `SETTINGS_VERSION = 3`, `LoopCD`):** Dopisano `integrations.macos_say_enabled: false` do [`settings.json`](settings.json) oraz dodano drugi profil **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** (`external_engine: "splash"`, symlink w `~/.lmstudio/models/mlx-community/`) do `model_settings*.json` (`30` modeli), `config*.yaml` (`28` modeli Hermesa) i `opencode.json*` (`30` modeli).

@@ -106,6 +106,10 @@ providers:
         context_length: 262144
         max_tokens: 32768
         supports_vision: true
+      ERNIE-5.5-Flash-Preview:
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
       Inkling-2-Mini-oQ4e-mtp:
         context_window: 262144
         context_length: 262144

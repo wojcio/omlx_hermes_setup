@@ -1,6 +1,6 @@
 # Przewodnik Użytkownika: Jak i Do Czego Używać Hermesa z Modelami oMLX
 
-Praktyczna instrukcja obsługi agenta **Hermes** współpracującego z lokalnym serwerem **oMLX** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę z najważniejszych komend CLI oraz dobór optymalnych modeli z bazy **28 skonfigurowanych modeli** w Hermesie (**30 modeli** w oMLX) pod kątem konkretnych ról zawodowych i codziennych scenariuszy użycia.
+Praktyczna instrukcja obsługi agenta **Hermes** współpracującego z lokalnym serwerem **oMLX** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę z najważniejszych komend CLI oraz dobór optymalnych modeli z bazy **29 skonfigurowanych modeli** w Hermesie (**31 modeli** w oMLX) pod kątem konkretnych ról zawodowych i codziennych scenariuszy użycia.
 
 ---
 
@@ -77,7 +77,7 @@ Narzędzie bada historię użycia modeli w logach oMLX oraz bazie Hermesa, propo
 
 ## 2. Dobór Modeli pod Kątem Ról (Use Cases)
 
-Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **27 dostępnych modeli w Hermesie (29 w oMLX)**.
+Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **29 dostępnych modeli w Hermesie (31 w oMLX)**.
 
 ```mermaid
 flowchart TD

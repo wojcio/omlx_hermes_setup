@@ -8,15 +8,16 @@ Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla m
 
 > **Wspólne parametry dla wszystkich modeli:** `min_p: 0.01` oraz `presence_penalty: 0.00` (ochrona struktur JSON/XML przed ucieczką tokenów).
 
-| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.4 & Przeznaczenie |
+| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.5.dev1 & Przeznaczenie |
 | :-: | :--- | :---: | :---: | :--- |
 | 1 | [**Qwen3.8-Flash-Next-oQ5e-mtp**](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp)<br>*(Domyślny · Qwen 4 Exp VL)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Format oQ5e iMatrix (typ `vlm`, ~119.9 GB), `activation_fp16_enabled` (2471 tensorów), `attn_fused`, 100 ścieżek Affine `hc_fused`, Lightning MTP (**67.5–97 tok/s**) |
 | 2 | [**Qwen3.8-Flash-Next-oQ6e-mtp**](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)<br>*(Qwen 4 Exp VL · 6-bit)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wyższa precyzja oQ6e iMatrix (typ `vlm`, ~141.1 GB), `activation_fp16_enabled`, `attn_fused`, Affine `hc_fused`, Lightning MTP (**60.6–63.9 tok/s**, TTFT 0.58s) |
 | 3 | [**Qwen3.8-Flash-Next-MTPLX-Optimized-Speed**](https://huggingface.co/Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed)<br>*(Qwen 4 Exp VL)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | 512 eksp. (top-10), 128 shardów N-gram, `activation_fp16_enabled`, `qwen4_gdn_decode_wide_proj` (Fused GDN/HC FP16), KV 8-bit, **~73.5 tok/s** (~120.8 GB) |
 | 4 | [**GLM-5.3-Flash-oQ4e-mtp**](https://huggingface.co/Jundot/GLM-5.3-Flash-oQ4e-mtp)<br>*(GLM 5.3 Next MoE VL · 320B/A18B)* | **256k** / **32k**<br>*(1M native)* | `0.7` / `0.95` / `20` / `1.05` | Kolos 320B MoE (18B akt./tok, 173.9 GB w RAM bez offloadu przy suficie 186 GB), VLM, Fused KDA prework, Lightning MTP (82.5% akceptacji), **25.9–29.9 tok/s**, TTFT **0.17s** |
 | 4a | [**Hy4-flash-oQ4h-mtp**](https://huggingface.co/Jundot/Hy4-flash-oQ4h-mtp)<br>*(Tencent Hy4-flash MoE VL · oQ4h)* | **256k** / **32k**<br>*(1M native · SW: 512)* | `0.9` / `1.00` / `0` / `1.05` | 42 warstwy, 512 eksp. (top-16), `oQh` (~123.4 GB RAM), VLM, Engram FP8, Lightning MTP (**84.9%**, `2.96 tok/cykl`), **35.7 tok/s**, PASS `181.7s` (`3505 zn.`, naprawione `#5534`/`#5476` w `0.8.3`) |
-| 4b | [**Inkling-2-Mini-oQ4e-mtp**](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp)<br>*(Inkling 2 Loop MoE VL · oMLX 0.8.4)* | **256k** / **32k**<br>*(1M native · SW: 1024)* | `1.0` / `0.95` / `-` / `1.05` | Lekki VLM MoE (128 eksp. top-8, pętla `3×`, **16.6 GB RAM**), bundled DSpark, **52.5 tok/s śr.** (szczyt **71.6 tok/s**, `49.2 tok/s` @33k), PASS `112.9s` (`5011 zn.`) |
-| 4b-s | [**Inkling-2-Mini-oQ4e-mtp-SPLASH**](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp)<br>*(Inkling 2 Loop MoE VL · Splash 1.7.3-m1)* | **256k** / **32k**<br>*(1M native · SW: 1024)* | `1.0` / `0.95` / `-` / `1.05` | Silnik **Splash `1.7.3-m1`** + `incoai/Inkling-2-Mini-DFlash2` (**23.1 GB RAM**), **57.4 tok/s śr.** (szczyt **68.5 tok/s**, TTFT `1.62s`), PASS `140.1s` (`3426 zn.`) |
+| 4a-e | [**ERNIE-5.5-Flash-Preview**](https://huggingface.co/baidu/ERNIE-5.5-Flash-Preview)<br>*(Baidu ERNIE 5.5 MoE · FP4+FP8 · 280B/14B)* | **256k** / **32k**<br>*(1M native · SW: 128)* | `1.0` / `0.95` / `0` / `1.05` | 43 warstwy, 512 eksp. (top-10), FP8+MXFP4 (~162.2 GB), `trust_remote_code: true`, bundled DSpark MTP (`block=7`); oczekuje na fix [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753) (M2 Ultra Metal `mx.log2`) |
+| 4b | [**Inkling-2-Mini-oQ4e-mtp**](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp)<br>*(Inkling 2 Loop MoE VL · oMLX 0.8.5)* | **256k** / **32k**<br>*(1M native · SW: 1024)* | `1.0` / `0.95` / `-` / `1.05` | Lekki VLM MoE (128 eksp. top-8, pętla `3×`, **16.6 GB RAM**), bundled DSpark, **52.5 tok/s śr.** (szczyt **71.6 tok/s**, `49.2 tok/s` @33k), PASS `112.9s` (`5011 zn.`) |
+| 4b-s | [**Inkling-2-Mini-oQ4e-mtp-SPLASH**](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp)<br>*(Inkling 2 Loop MoE VL · Splash 1.7.3-m1.1)* | **256k** / **32k**<br>*(1M native · SW: 1024)* | `1.0` / `0.95` / `-` / `1.05` | Silnik **Splash `1.7.3-m1.1`** + `incoai/Inkling-2-Mini-DFlash2` (**23.1 GB RAM**), nowy rekord **74.9 tok/s śr.** (szczyt **91.6 tok/s**, `62.2 tok/s` @33k, TTFT `0.80s`), PASS `122.0s` |
 | 4c | [**Inkling-Small-mxfp4**](https://huggingface.co/mlx-community/Inkling-Small-mxfp4)<br>*(Inkling 1 Small MoE VL · MXFP4)* | **256k** / **32k**<br>*(1M native · SW: 512)* | `1.0` / `0.95` / `-` / `1.05` | Thinking Machines Inkling 1 Small (42 warstwy, 256 eksp. top-6, **130.6 GB RAM**), VLM, MXFP4, **40.2 tok/s**, PASS `124.4s` (`1355 zn.`) |
 | 5 | [**gemma-4-12B-it-oQ8e-mtp**](https://huggingface.co/Jundot/gemma-4-12B-it-oQ8e-mtp)<br>*(Gemma 4 Unified · Any-to-Any)* | **256k** / **32k**<br>*(SW: 512)* | `0.7` / `0.95` / `64` / `1.05` | Multimodalny tekst/obraz/audio (~13.0 GB RAM), `activation_fp16_enabled`, TurboQuant KV 8-bit, Lightning MTP (80.3–92.4%, do `d8`), **51.4–68.4 tok/s** |
 | 6 | [**gemma-4-31B-it-oQ6e-mtp**](https://huggingface.co/Jundot/gemma-4-31B-it-oQ6e-mtp)<br>*(Gemma 4 Dense VL · 31B)* | **256k** / **32k**<br>*(SW: 1024)* | `0.7` / `0.95` / `64` / `1.05` | Gęsty 31B VLM (~26.3 GB RAM), `activation_fp16_enabled` (+42% speedup), `gemma4_verify_kernel`, TurboQuant KV 8-bit, Lightning MTP (88.4%, `4.38 tok/cykl`), **32.4–34.0 tok/s** |
@@ -54,8 +55,9 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 | 3 | `Qwen3.8-Flash-Next-MTPLX-Optimized-Speed` | [Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed](https://huggingface.co/Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed) | MLX MTPLX Speed (~120.8 GB) |
 | 4 | `GLM-5.3-Flash-oQ4e-mtp` | [Jundot/GLM-5.3-Flash-oQ4e-mtp](https://huggingface.co/Jundot/GLM-5.3-Flash-oQ4e-mtp) | MLX oQ4e 320B MoE MTP (~173.9 GB) |
 | 4a | `Hy4-flash-oQ4h-mtp` | [Jundot/Hy4-flash-oQ4h-mtp](https://huggingface.co/Jundot/Hy4-flash-oQ4h-mtp) | MLX oQ4h Hy4-flash VLM MTP (~123.6 GB) |
+| 4a-e | `ERNIE-5.5-Flash-Preview` | [baidu/ERNIE-5.5-Flash-Preview](https://huggingface.co/baidu/ERNIE-5.5-Flash-Preview) | FP8 + MXFP4 ERNIE 5.5 MoE DSpark (~162.2 GB) |
 | 4b | `Inkling-2-Mini-oQ4e-mtp` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | MLX oQ4e Inkling 2 Mini VLM DSpark (~16.6 GB) |
-| 4b-s | `Inkling-2-Mini-oQ4e-mtp-SPLASH` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | Splash 1.7.3-m1 + `incoai/Inkling-2-Mini-DFlash2` (~23.1 GB) |
+| 4b-s | `Inkling-2-Mini-oQ4e-mtp-SPLASH` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | Splash 1.7.3-m1.1 + `incoai/Inkling-2-Mini-DFlash2` (~23.1 GB) |
 | 4c | `Inkling-Small-mxfp4` | [mlx-community/Inkling-Small-mxfp4](https://huggingface.co/mlx-community/Inkling-Small-mxfp4) | MLX MXFP4 Inkling 1 Small VLM (~130.6 GB) |
 | 5 | `gemma-4-12B-it-oQ8e-mtp` | [Jundot/gemma-4-12B-it-oQ8e-mtp](https://huggingface.co/Jundot/gemma-4-12B-it-oQ8e-mtp) | MLX oQ8e Any-to-Any MTP (~13.0 GB) |
 | 6 | `gemma-4-31B-it-oQ6e-mtp` | [Jundot/gemma-4-31B-it-oQ6e-mtp](https://huggingface.co/Jundot/gemma-4-31B-it-oQ6e-mtp) | MLX oQ6e Dense VLM MTP (~26.3 GB) |
@@ -88,9 +90,9 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 Dostępne są dwa zoptymalizowane warianty konfiguracji:
 
 ### 🏆 Wariant 1: Zero-Swap Dynamic (Domyślny & Rekomendowany: Kompresor = Model Sesji)
-* **Model główny:** Dowolny z 27 modeli w Hermesie (29 w oMLX, domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`)
+* **Model główny:** Dowolny z 29 modeli w Hermesie (31 w oMLX, domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`)
 * **Kompresor (`auxiliary.compression`):** `provider: auto`, `model: ""`
-* **Zasada działania:** Hermes dynamicznie używa do kompresji tego samego modelu, który aktualnie prowadzi konwersację (`Qwen3.8-Flash-Next`, `GLM-5.3-Flash`, `Hy4-flash`, `Inkling-Small`, `Inkling-2-Mini`, `Gemma 4`, `flint-oQ8e` itd.).
+* **Zasada działania:** Hermes dynamicznie używa do kompresji tego samego modelu, który aktualnie prowadzi konwersację (`Qwen3.8-Flash-Next`, `GLM-5.3-Flash`, `Hy4-flash`, `ERNIE-5.5-Flash-Preview`, `Inkling-Small`, `Inkling-2-Mini`, `Gemma 4`, `flint-oQ8e` itd.).
 * **Zalety:**
   - **0 sekund opóźnienia przełączania modeli (Zero Swap)** – model jest już w RAM i w pamięci podręcznej KV.
   - Pełna dynamika: zmiana modelu w Hermesie automatycznie zmienia model wykonujący kompresję.
@@ -98,12 +100,12 @@ Dostępne są dwa zoptymalizowane warianty konfiguracji:
 
 ### ⚡ Wariant 2: Dual-Model Resident (Szybki Dedykowany Kompresor 27B)
 * **Model główny:** `Qwen3.8-Flash-Next-oQ5e-mtp` (256k, ~119.9 GB)
-* **Kompresor (`auxiliary.compression`):** `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB, silnik **Splash 1.7.0-m1.1**)
-* **Zasada działania:** Dedykowany, mniejszy model 27B realizuje podsumowania kontekstu napędzany ultraszybkim silnikiem Splash 1.7.0-m1.1 z podziałem GPU/ANE (`share 0.26`), zarządcą pamięci `One memory ledger`, optymalizacją `Idle KV` oraz akceleracją spekulatywną DFlash2 (`3.5–3.92` tok/cykl).
+* **Kompresor (`auxiliary.compression`):** `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB, silnik **Splash 1.7.3-m1.1**)
+* **Zasada działania:** Dedykowany, mniejszy model 27B realizuje podsumowania kontekstu napędzany ultraszybkim silnikiem Splash 1.7.3-m1.1 z podziałem GPU/ANE (`share 0.26`), zarządcą pamięci `One memory ledger`, optymalizacją `Idle KV` oraz akceleracją spekulatywną DFlash2 (`3.5–3.92` tok/cykl).
 * **Integracja z Watchdogiem:** Model 27B Splash ma ustawioną flagę `"is_pinned": true` w `model_settings.json`, dzięki czemu demon Watchdoga nie wyładowuje go z pamięci obok modelu głównego.
 * **Pamięć RAM:** ~120 GB (`Flash-Next-oQ5e`) + 15 GB (`27B Splash`) + ~1.3 GB (`DFlash2 draft`) = **~136.3 GB** (swobodnie mieści się w 186 GB limitu Metal z ~50 GB zapasu).
-* **Zalety:** Błyskawiczny prefill, generowanie do **72.9 tok/s** decode na Splash 1.7.0-m1.1, minimalny TTFT **0.31s** i zerowe obciążenie głównego modelu podczas kompresji.
-* **Ograniczenie:** Wariant 2 nie powinien być używany z gigantami >150 GB (`GLM-5.3-Flash-oQ4e-mtp` 173.9 GB, `DeepSeek-V4-Flash MXFP4` 159 GB, `MiniMax-M3` 156 GB), dla których należy aktywować Wariant 1 (Zero-Swap).
+* **Zalety:** Błyskawiczny prefill, generowanie do **72.9 tok/s** decode na Splash 1.7.x, minimalny TTFT **0.31s** i zerowe obciążenie głównego modelu podczas kompresji.
+* **Ograniczenie:** Wariant 2 nie powinien być używany z gigantami >150 GB (`GLM-5.3-Flash-oQ4e-mtp` 173.9 GB, `ERNIE-5.5-Flash-Preview` 162.2 GB, `DeepSeek-V4-Flash MXFP4` 159 GB, `MiniMax-M3` 156 GB), dla których należy aktywować Wariant 1 (Zero-Swap).
 
 ---
 
