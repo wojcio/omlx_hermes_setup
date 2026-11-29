@@ -7,7 +7,7 @@ Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.5.dev1** (Apple **MLX 0.32.
 ## 📖 Pełna dokumentacja i Przewodnik Użytkownika
 
 Szczegółowy opis wszystkich **29 modeli w Hermesie (31 w oMLX)** — w tym nowych rodzin:
-- **`ERNIE-5.5-Flash-Preview`** (Baidu FP4+FP8 MoE 280B/14B akt., 512 eksp. top-10, 43 warstwy, 162.2 GB, `trust_remote_code: true`, bundled DSpark MTP — gotowa konfiguracja, oczekuje na fix [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753) dla Metal `mx.log2` na M2 Ultra),
+- **`ERNIE-5.5-Flash-Preview`** (Baidu FP4+FP8 MoE 280B/14B akt., 512 eksp. top-10, 43 warstwy, **`155.4 GB` RAM**, `trust_remote_code: true`, bundled DSpark MTP **`85.1% / 3.08 tok/cykl`**, **`26.7–35.1 tok/s`**, PASS `401.4s` po lokalnym fixie [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753)),
 - **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** (**Splash `1.7.3-m1.1`** + `DFlash2`, `23.1 GB` RAM, nowy rekord **74.9 tok/s śr.** / szczyt **91.6 tok/s**, `62.2 tok/s` @33k, PASS `122.0s`) oraz natywny **`Inkling-2-Mini-oQ4e-mtp`** (`16.6 GB` RAM, bundled DSpark, **52.5 tok/s śr.** / szczyt `71.6 tok/s`, PASS `112.9s`),
 - **`Inkling-Small-mxfp4`** (Thinking Machines Inkling 1 Small MoE VLM, 130.6 GB, 256 eksp. top-6, **40.2 tok/s**, PASS `124.4s`),
 - **`Hy4-flash-oQ4h-mtp`** (Tencent Hy4-flash MoE VLM, 512 eksp. top-16, format `oQh`, 123.4 GB, Lightning MTP **84.9%**, **35.7 tok/s**, PASS `181.7s`, jakość 10/10 po fixach `#5534`/`#5476`),
