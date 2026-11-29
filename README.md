@@ -110,4 +110,5 @@ Skrypt `./switch-variant.sh` automatycznie sprawdza, czy oMLX jest zainstalowany
 - **[`switch-variant.sh`](switch-variant.sh)** – Skrypt bash do automatycznego przełączania wariantów.
 - **[`move_from_SSD_to_HDD.sh`](move_from_SSD_to_HDD.sh)** – Skrypt audytu użycia i bezpiecznej migracji nieużywanych modeli z SSD na zewnętrzny HDD Seagate.
 - **[`move_from_SSD_to_HDD.py`](move_from_SSD_to_HDD.py)** – Silnik analityczno-migracyjny skryptu (agregacja logów oMLX, SQLite Hermesa, obsługa transferu i symlinków).
-- **[`omlx_bench.sh`](omlx_bench.sh)** – Automatyczny benchmark wszystkich lokalnych modeli OpenCode/oMLX bez prefiksu `[HDD]` na wspólnym zadaniu repozytorium (zbiera czasy, tury, wywołania narzędzi, `tok/s`, MTP i zrzuca tabelę `SUMMARY.md`).
+- **[`omlx_bench.sh`](omlx_bench.sh)** – Wieloetapowy benchmark lokalnych modeli OpenCode/oMLX bez prefiksu `[HDD]` (`--stages repo|canitedit|all`): opis repozytorium (`repo`) oraz 3 deterministyczne zadania kodowania/refaktoringu z HF `nuprl/CanItEdit` (`refactor_tree`, `bugfix_fs`, `bugfix_dpll`) weryfikowane ukrytymi testami jednostkowymi z zapisem macierzy `SUMMARY.md`.
+- **[`bench_tasks/canitedit/`](bench_tasks/canitedit/)** – Zamrożone, jednoznaczne zadania pure-stdlib z Hugging Face `nuprl/CanItEdit` (kod bazowy, instrukcja i ukryte testy).
