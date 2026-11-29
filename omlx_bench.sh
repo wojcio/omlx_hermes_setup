@@ -454,7 +454,7 @@ def run_repo_stage(model_id: str, args, out_dir: pathlib.Path):
     t0 = time.monotonic()
 
     model_spec = f"{args.provider}/{model_id}" + (f"#{args.variant}" if args.variant else "")
-    cmd = ["opencode", "run", "-m", model_spec, "--auto", "--title", f"bench:repo:{model_id}"]
+    cmd = ["opencode", "--standalone", "run", "-m", model_spec, "--auto", "--title", f"bench:repo:{model_id}"]
     if args.archive:
         cmd.append("--archived")
     cmd.append(args.prompt)
