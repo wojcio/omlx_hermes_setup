@@ -1,6 +1,6 @@
 # oMLX & Hermes Setup
 
-Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.5.dev1** (Apple **MLX 0.32.5**, `mlx-lm 0.32.3.dev8`, `mlx-vlm 0.8.1`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent** z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.3-m1.1**, **Lightning MTP**, **DSpark**, **DFlash2**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **29 modeli w Hermesie (31 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
+Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.5.dev1** (Apple **MLX 0.32.5**, `mlx-lm 0.32.3.dev8`, `mlx-vlm 0.8.1`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent** z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.4-m1**, **Lightning MTP**, **DSpark**, **DFlash2**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **29 modeli w Hermesie (31 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
 
 ---
 
@@ -22,10 +22,10 @@ Szczegółowy opis wszystkich **29 modeli w Hermesie (31 w oMLX)** — w tym now
 
 ---
 
-## 🚀 Nowości i optymalizacje w oMLX 0.8.5.dev1 & Splash 1.7.3-m1.1
+## 🚀 Nowości i optymalizacje w oMLX 0.8.5.dev1 & Splash 1.7.4-m1
 
-Konfiguracja jest w 100% zgodna z **oMLX `0.8.5.dev1`** (build `3993`, silnik **Apple MLX `0.32.5`**, `mlx-lm 0.32.3.dev8`, `mlx-vlm 0.8.1`, schemat `SETTINGS_VERSION = 3`, `90` pól) oraz silnikiem **Splash M1 `1.7.3-m1.1`** i automatycznie wykorzystuje najnowsze usprawnienia:
-- **Nowy silnik Splash M1 `1.7.3-m1.1` (`paperniuk/splash`):** Natywna obsługa `Inkling-2-Mini` VLM + `DFlash2` na M1/M2 podnosząca średni decode **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** z `57.4` do **`74.9 tok/s` (+30.5%, szczyt `91.6 tok/s`, `62.2 tok/s` @33k)**; zawiera także fixy `#75`/`#79`/`#80`/`#89`, automatyczną kalibrację dwuchunkowego prefillu GPU+ANE (`#64`/`#66`) oraz podział ANE/GPU (`share 0.26`).
+Konfiguracja jest w 100% zgodna z **oMLX `0.8.5.dev1`** (build `3993`, silnik **Apple MLX `0.32.5`**, `mlx-lm 0.32.3.dev8`, `mlx-vlm 0.8.1`, schemat `SETTINGS_VERSION = 3`, `90` pól) oraz silnikiem **Splash M1 `1.7.4-m1`** i automatycznie wykorzystuje najnowsze usprawnienia:
+- **Nowy silnik Splash M1 `1.7.4-m1` (`paperniuk/splash`):** Upstream `1.7.4` (natychmiastowe zwalnianie sliding-window KV dla `Inkling-2-Mini`/`flint`, odporny na crash cache SSD, domyślne BF16 dla `Inkling-2`) + port M1/M2 `#108` (+29% szybszy długi prefill 27B). W 3-etapowym teście `omlx_bench.sh` (`6/6 PASS`): **`Qwen3.8-27B-Uncensored-MLX-SPLASH`** przyspieszył do **`80.5 tok/s` śr.** (szczyt **`118.0 tok/s`**, `88.1` w `refactor_tree`, `83.5` w `bugfix_fs`), a **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** osiągnął **`95.1 tok/s`** w `refactor_tree` (+8.7% vs `1.7.3-m1.1`).
 - **oMLX `0.8.5.dev1` (build `3993`, schemat `v3`):** Day-0 obsługa `baidu/ERNIE-5.5-Flash-Preview` (`#5720` + DSpark MTP; zgłoszono M2 Ultra Metal `mx.log2` bug [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753)), `batched Lightning MTP` dla Inkling 2 (`#5680`), `LoopCD`, obsługa LoRA (`#5449`) oraz fixy `#5534`/`#5476` dla `Hy4-flash`.
 - **Akceleracja `activation_fp16_enabled: true` i `attn_fused` w Qwen3.8-Flash-Next (PR #4901, #4988, #5028):** Na procesorze M2 Ultra przełączenie liści `bfloat16 -> float16` (2 471 tensorów) odblokowuje natywne ścieżki FP16 i naprawia limit wątków grupy (`Thread group size 1024 > 896`) w nowym dwuprzebiegowym kernelu `omlx_qwen4_attn_sdpa2_gate`, podnosząc prędkość generowania `Qwen3.8-Flash-Next-oQ5e-mtp` w fazie czystego rozumowania z 39.6 do **62.56 tok/s** (+58%, TTFT 0.48s) i do **~97 tok/s** na kodzie.
 - **Kernele M1/M2 Verify MMA dla warstw 6-bit i 8-bit (PR #4898, #4990, `b5c7793e`):** Wielowierszowe kernele dekodowania i weryfikacji MTP/DFlash2 obsługują teraz warstwy 2-, 3-, 6- i 8-bitowe (w tym 6-row 8-bit batched decode), przyspieszając `flint-oQ8e`, `Qwen3.5-122B-9bit` i `Qwen3.8-Flash-Next-oQ5e-mtp`.
@@ -45,8 +45,8 @@ Repozytorium udostępnia dwa gotowe warianty konfiguracji:
 
 2. **Wariant 2: `Dual-Model Resident` (Dedykowany Szybki Kompresor 27B)**
    - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (256k) lub `Qwen3.5-122B-A10B-MLX-9bit`
-   - Kompresor: `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.3-m1.1**)
-   - *Ultraszybki (**72.9 tok/s** decode na Splash 1.7.x), dedykowany model Splash z podziałem GPU/ANE (share 0.26), off-loop kompilacją Metal i akceleracją DFlash2 (3.6–5.8 tok/cykl) do podsumowań kontekstu współistniejący z modelem głównym.*
+   - Kompresor: `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.4-m1**)
+   - *Ultraszybki (**80.5 tok/s** śr. / do **118.0 tok/s** decode na Splash 1.7.4-m1), dedykowany model Splash z podziałem GPU/ANE (share 0.26), off-loop kompilacją Metal i akceleracją DFlash2 (3.6–5.8 tok/cykl) do podsumowań kontekstu współistniejący z modelem głównym.*
 
 ### 🔄 Szybkie przełączanie wariantów:
 

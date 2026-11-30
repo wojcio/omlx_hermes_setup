@@ -15,7 +15,7 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
    - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 29 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.3-m1.1**) jako dedykowany szybki kompresor.
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.4-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -38,6 +38,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Listopad 2026)
+- **Aktualizacja Splash do `1.7.4-m1` i 3-etapowy benchmark obu modeli Splash (`6/6 PASS`, 30 Listopada – 1 Grudnia 2026):**
+  * **Splash `1.7.4-m1` (`/opt/homebrew/bin/splash-m1`):** Zaktualizowano silnik Splash M1 z `1.7.3-m1.1` do **`1.7.4-m1`** (upstream `1.7.4`: natychmiastowe zwalnianie sliding-window KV dla `Inkling-2-Mini`/`flint`, odporny na crash cache SSD z mniejszą liczbą zapisów, domyślne aktywacje BF16 dla `Inkling-2`, port M1/M2 `#108` +29% szybszy 16K prefill dla 27B i szybszy `IQ4_NL` MoE `#102`).
+  * **Benchmark [`omlx_bench.sh`](omlx_bench.sh) (`bench_results/20261130_235553`, `--stages repo,refactor_tree,bugfix_fs`, `--variant high`, `6/6 PASS`):**
+    - **`Qwen3.8-27B-Uncensored-MLX-SPLASH` (`3/3 PASS`, śr. **`80.5 tok/s`**, `27.3 GB`):** `repo` PASS `210.1s` *(z re-kalibracją `1.7.4-m1`)* / `64.5 tok/s` (`4210 zn.`), `refactor_tree` PASS **`87.9s` / `88.1 tok/s`** *(szczyt **`118.0 tok/s`**)*, `bugfix_fs` PASS **`97.0s` / `83.5 tok/s`** *(`95.5 tok/s` dla `2747 tok.` przy TTFT `0.43s`, szczyt `101.3 tok/s` @26k)*.
+    - **`Inkling-2-Mini-oQ4e-mtp-SPLASH` (`3/3 PASS`, `23.1 GB`):** `repo` PASS `123.8s` *(z re-kalibracją)* / `71.9 tok/s` (`4407 zn.`), `refactor_tree` PASS `68.5s` / **`95.1 tok/s`** *(+8.7% vs `87.5 tok/s` w `1.7.3-m1.1`)*, `bugfix_fs` PASS `289.6s` (w turach po północy `76.4–178.7 tok/s`, szczyt `302.7 tok/s` na krótkim tool-callu).
+  * **Poprawka [`omlx_bench.sh`](omlx_bench.sh):** Dodano obsługę rotacji `~/.omlx/logs/server.log` o północy w `parse_omlx_log_slice()`.
 - **Wieloetapowy benchmark [`omlx_bench.sh`](omlx_bench.sh) z zadaniami HF [`nuprl/CanItEdit`](https://huggingface.co/datasets/nuprl/CanItEdit) (`--stages`, 29 Listopada 2026):**
   * **Zamrożone zadania w `bench_tasks/canitedit/`:** Dodano 3 jednoznaczne, w 100% deterministyczne (pure-stdlib, zero Dockera) zadania z HF `nuprl/CanItEdit` z ukrytymi testami jednostkowymi uruchamianymi po zakończeniu pracy agenta: `refactor_tree.json` (`24_tree_abstractions`, refaktoring OOP na niemutowalne/chainable), `bugfix_fs.json` (`104_filesystem`, rekurencja `map_files`/`map_content`, 126L testów) oraz `bugfix_dpll.json` (`85_dpll`, backtracking SAT-solvera DPLL, 116L testów).
   * **Rozbudowa [`omlx_bench.sh`](omlx_bench.sh):** Dodano flagę `--stages` (`repo` domyślnie dla 100% wstecznej kompatybilności, `canitedit`, `all` lub dowolna lista po przecinku), izolowane tymczasowe repozytoria (`git init` + `opencode --standalone` + `PWD` dla wszystkich etapów, co eliminuje osierocone sesje w `opencode serve --service`), jednokrotne ładowanie modelu w RAM na cały zestaw etapów, zbiorczą macierz `PASS/FAIL` w `SUMMARY.md` oraz fallback odczytu `final_text` z logów stdout OpenCode.

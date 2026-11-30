@@ -367,6 +367,9 @@ def parse_omlx_log_slice(start_offset: int, model_id: str):
     with open(DEFAULT_OMLX_LOG, "rb") as f:
         f.seek(0, os.SEEK_END)
         end_pos = f.tell()
+        if end_pos < start_offset:
+            # Log rotated (e.g. across midnight)
+            start_offset = 0
         if end_pos <= start_offset:
             return metrics
         f.seek(start_offset)
