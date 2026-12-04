@@ -8,8 +8,9 @@ Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla m
 
 > **Wspólne parametry dla wszystkich modeli:** `min_p: 0.01` oraz `presence_penalty: 0.00` (ochrona struktur JSON/XML przed ucieczką tokenów).
 
-| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.5rc2 & Przeznaczenie |
+| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.5 & Przeznaczenie |
 | :-: | :--- | :---: | :---: | :--- |
+| 0 | [**Qwen4-35B-A3B-oQ8e-mtp**](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)<br>*(🏆 Qwen 4 MoE VL · 35B/A3B · 8-bit)* | **256k** / **32k**<br>*(1M native)* | `0.7` / `0.95` / `20` / `1.05` | 40 warstw, 256 eksp. (top-8 = 3B akt.), `oQ8e` iMatrix (**`57.9 GB` RAM** z pełną tablicą N-gram 23 GB), `trust_remote_code`, `activation_fp16_enabled`, Lightning MTP (`75.4%`, do `5.57 tok/cykl`), **4/4 PASS** (`--stages all`), śr. **`103.4 tok/s`** (szczyt **`147.8 tok/s`**, `100.8` @47k) |
 | 1 | [**Qwen3.8-Flash-Next-oQ5e-mtp**](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp)<br>*(Domyślny · Qwen 4 Exp VL)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Format oQ5e iMatrix (typ `vlm`, ~119.9 GB), `activation_fp16_enabled` (2471 tensorów), `attn_fused`, 100 ścieżek Affine `hc_fused`, Lightning MTP (**67.5–97 tok/s**) |
 | 2 | [**Qwen3.8-Flash-Next-oQ6e-mtp**](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)<br>*(Qwen 4 Exp VL · 6-bit)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wyższa precyzja oQ6e iMatrix (typ `vlm`, ~141.1 GB), `activation_fp16_enabled`, `attn_fused`, Affine `hc_fused`, Lightning MTP (**60.6–63.9 tok/s**, TTFT 0.58s) |
 | 3 | [**Qwen3.8-Flash-Next-MTPLX-Optimized-Speed**](https://huggingface.co/Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed)<br>*(Qwen 4 Exp VL)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | 512 eksp. (top-10), 128 shardów N-gram, `activation_fp16_enabled`, `qwen4_gdn_decode_wide_proj` (Fused GDN/HC FP16), KV 8-bit, **~73.5 tok/s** (~120.8 GB) |
@@ -52,6 +53,7 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 
 | # | Identyfikator w oMLX / Hermes (`-m`) | Repozytorium Hugging Face | Format / Rozmiar |
 | :-: | :--- | :--- | :--- |
+| 0 | `Qwen4-35B-A3B-oQ8e-mtp` | [mlx-community/Qwen4-35B-A3B-oQ8e-mtp](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp) | MLX oQ8e Qwen 4 35B-A3B VLM MTP (~57.9 GB RAM) |
 | 1 | `Qwen3.8-Flash-Next-oQ5e-mtp` | [GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp) | MLX oQ5e iMatrix MTP (~119.9 GB) |
 | 2 | `Qwen3.8-Flash-Next-oQ6e-mtp` | [Jundot/Qwen3.8-Flash-Next-oQ6e-mtp](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp) | MLX oQ6e iMatrix MTP (~141.1 GB) |
 | 3 | `Qwen3.8-Flash-Next-MTPLX-Optimized-Speed` | [Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed](https://huggingface.co/Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed) | MLX MTPLX Speed (~120.8 GB) |

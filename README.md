@@ -1,12 +1,13 @@
 # oMLX & Hermes Setup
 
-Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.5rc2** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent** z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.5-m1**, **Lightning MTP**, **DSpark**, **DFlash2**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **31 modeli w Hermesie (33 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
+Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.5** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent** z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.5-m1**, **Lightning MTP**, **DSpark**, **DFlash2**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **32 modeli w Hermesie (34 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
 
 ---
 
 ## 📖 Pełna dokumentacja i Przewodnik Użytkownika
 
-Szczegółowy opis wszystkich **31 modeli w Hermesie (33 w oMLX)** — w tym nowych rodzin:
+Szczegółowy opis wszystkich **32 modeli w Hermesie (34 w oMLX)** — w tym nowych rodzin:
+- **`Qwen4-35B-A3B-oQ8e-mtp`** *(NOWY REKORD MASZYNY!)* — oficjalny **Qwen 4 MoE VLM** (35B / 3B akt., 256 eksp. top-8, 8-bit `oQ8e` iMatrix + MTP, **`57.9 GB` RAM** z pełną tablicą N-gram w RAM, `trust_remote_code: true`, `activation_fp16_enabled: true`), **4/4 PASS** w `--stages all` (w tym trudny `bugfix_dpll`!), śr. **`103.4 tok/s`** (szczyt **`147.8 tok/s`**, `125.0` w `refactor_tree`, `100.8 tok/s` @47k w `bugfix_dpll`),
 - **`ERNIE-5.5-Flash-Preview`** (Baidu FP4+FP8 MoE 280B/14B akt., 512 eksp. top-10, 43 warstwy, **`155.4 GB` RAM**, `trust_remote_code: true`, bundled DSpark MTP **`85.1% / 3.08 tok/cykl`**, **`26.7–35.1 tok/s`**, PASS `401.4s` — bug [`#5753`](https://github.com/jundot/omlx/issues/5753) naprawiony oficjalnie w `oMLX 0.8.5rc2`),
 - **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** (**Splash `1.7.5-m1`** + `DFlash2`, `23.1 GB` RAM, **3/3 PASS**, śr. **`97.9 tok/s`**, `104.0` w `refactor_tree` i `100.0 tok/s` @70.8k) oraz natywny **`Inkling-2-Mini-oQ4e-mtp`** (`oMLX 0.8.5rc2` + natywny **`DFlash2`** `#5808`, **`16.3 GB` RAM**, **3/3 PASS** w `310.4s`, śr. **`64.5 tok/s`**, DFlash2 **`81.1%` / do `95.4%` (`5.43 tok/cykl`)**),
 - **`flint-v1.1-MLX-8bit`** (`39.4 GiB`, 8-bit 40B MoE, `64.9 tok/s` w `repo`) obok sprawdzonego **`flint-oQ8e`** (`63.5–66.4 tok/s`, `2/3 PASS`) oraz **`Ternary-Bonsai-2.5-27B-mlx-2bit`** (`8.26 GB` RAM, 2-bit Hadamard VLM, `30.1 tok/s`),
@@ -23,9 +24,10 @@ Szczegółowy opis wszystkich **31 modeli w Hermesie (33 w oMLX)** — w tym now
 
 ---
 
-## 🚀 Nowości i optymalizacje w oMLX 0.8.5rc2 & Splash 1.7.5-m1
+## 🚀 Nowości i optymalizacje w oMLX 0.8.5 & Splash 1.7.5-m1
 
-Konfiguracja jest w 100% zgodna z **oMLX `0.8.5rc2`** (build `4079`, schemat `SETTINGS_VERSION = 3`, `90` pól, `transformers 5.25`) oraz silnikiem **Splash M1 `1.7.5-m1`** i automatycznie wykorzystuje najnowsze usprawnienia:
+Konfiguracja jest w 100% zgodna ze stabilnym **oMLX `0.8.5`** (build `4100`, schemat `SETTINGS_VERSION = 3`, `90` pól, `transformers 5.25`) oraz silnikiem **Splash M1 `1.7.5-m1`** i automatycznie wykorzystuje najnowsze usprawnienia:
+- **Day-0 wsparcie `Qwen4-35B-A3B` (`qwen4_moe`, `#5921`):** **`Qwen4-35B-A3B-oQ8e-mtp`** (`57.9 GB` RAM, `activation_fp16_enabled: true`, `mtp_enabled: true`) ustanowił absolutny rekord maszyny w pełnym 4-etapowym benchmarku `omlx_bench.sh --stages all`: **4/4 PASS** (w tym `bugfix_dpll`!) przy średniej **`103.4 tok/s`** i szczycie **`147.8 tok/s`** (`130.4 tok/s` nawet przy `43.2k` kontekstu!).
 - **Nowy silnik Splash M1 `1.7.5-m1` (`paperniuk/splash`):** Upstream `1.7.5` (stabilniejsze agentowe `tool_calls`, brak ucinania `</think>`, dynamiczne narzędzia bez utraty prefix cache dla `Inkling`/`Flint`, zwalnianie prefix cache przy `idle`, wsparcie `Ternary-Bonsai-2.5-27B-GGUF:PQ2_0`). W 3-etapowym teście `omlx_bench.sh` (`bench_results/20261204_005227`): **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** **3/3 PASS** przy śr. **`97.9 tok/s`** (`104.0 tok/s` w `refactor_tree` i `100.0 tok/s` @70.8k w `bugfix_fs`).
 - **oMLX `0.8.5rc2` (build `4079`, schemat `v3`):** Oficjalny fix naszego zgłoszenia [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753) dla `ERNIE-5.5-Flash-Preview` na M2 Ultra, natywny **`DFlash2` dla `Inkling-2-Mini`** (`#5808` — **3/3 PASS**, **`64.5 tok/s`** śr., akceptacja do `95.4% / 5.43 tok/cykl` w `16.3 GB` RAM), *fused sampler* (`#5845`), 6/8-bit verify QMV na M1/M2 (`#5304`) oraz eksperymentalny silnik HF Transformers (`integrations.transformers_engine_enabled`).
 - **Akceleracja `activation_fp16_enabled: true` i `attn_fused` w Qwen3.8-Flash-Next (PR #4901, #4988, #5028):** Na procesorze M2 Ultra przełączenie liści `bfloat16 -> float16` (2 471 tensorów) odblokowuje natywne ścieżki FP16 i naprawia limit wątków grupy (`Thread group size 1024 > 896`) w nowym dwuprzebiegowym kernelu `omlx_qwen4_attn_sdpa2_gate`, podnosząc prędkość generowania `Qwen3.8-Flash-Next-oQ5e-mtp` w fazie czystego rozumowania z 39.6 do **62.56 tok/s** (+58%, TTFT 0.48s) i do **~97 tok/s** na kodzie.

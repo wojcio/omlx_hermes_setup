@@ -10,11 +10,11 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **31 modeli w Hermesie (33 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **32 modeli w Hermesie (34 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 31 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 32 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
    - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.5-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
@@ -38,6 +38,14 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **oMLX `0.8.5` (build `4100`) oraz wdrożenie i rekordowy benchmark **`Qwen4-35B-A3B-oQ8e-mtp`** (`4/4 PASS`, **`103.4 tok/s`** śr. / **`147.8 tok/s`** szczyt!, 4 Grudnia 2026):**
+  * **Stabilny oMLX `0.8.5` (build `4100`):** Pełne day-0 wsparcie architektury `qwen4_moe` (`#5921`, wspólny pipeline `QWEN4_EXP_MODEL_TYPES` z `activation_fp16_enabled: true` i `Lightning MTP`); `settings.json` w 100% zgodne z repo (`0` nowych kluczy).
+  * **Nowy lider maszynki — `mlx-community/Qwen4-35B-A3B-oQ8e-mtp` (`32` modele w Hermesie / `34` w oMLX i OpenCode):** Pobrano 8-bitowy kwant `oQ8e` iMatrix + MTP (`62.1 GB` na SSD, **`57.94 GB`** w RAM z pełną tablicą N-gram 23 GB bez offloadu, 40 warstw, 256 eksp. top-8 = 3B akt., VLM obraz/wideo, natywne `1M` $\rightarrow$ skonfigurowane `256k`, `trust_remote_code: true`, `mtp_enabled: true`, `activation_fp16_enabled: true`, `turboquant_kv_bits: 8.0`) i dodano na sam szczyt list w `model_settings*.json`, `config*.yaml` oraz `opencode.json*`.
+  * **Pełny 4-etapowy benchmark [`omlx_bench.sh`](omlx_bench.sh) (`bench_results/20261204_233027`, `--stages all`, `--variant high`, `--timeout 300`):** **4/4 PASS** w **`406.1s`**, śr. **`103.4 tok/s`**, MTP **`75.4% (2.51 tok/cykl)`**, `57.94 GB` RAM:
+    - `repo`: **PASS `48.5s`** *(z ładowaniem 58 GB z SSD)* | `3` tury | `76.4 tok/s` | jakość **10/10** (`2560 zn.`),
+    - `refactor_tree`: **PASS `36.7s`** | `6` tur | **`125.0 tok/s` śr.** *(szczyt **`147.8 tok/s`**, TTFT `0.57–0.67s`)*,
+    - `bugfix_fs`: **PASS `53.2s`** | `4` tury | **`97.3 tok/s`**,
+    - `bugfix_dpll` *(trudny SAT-solver)*: **PASS `262.1s`** | `9` tur | `max_prompt=47 067` | **`100.8 tok/s` śr.** *(szczyt **`130.4 tok/s`** @43.2k przy `5.57 tok/cykl` MTP, `89.2–98.8 tok/s` @47.1k)*.
 - **oMLX `0.8.5rc2` (build `4079`, fix `#5753` upstream!), Splash `1.7.5-m1`, natywny `DFlash2` dla `Inkling-2-Mini` oraz wdrożenie `flint-v1.1-MLX-8bit` i `Ternary-Bonsai-2.5-27B-mlx-2bit` (4 Grudnia 2026):**
   * **oMLX `0.8.5rc2` & zamknięcie [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753):** Nasz bitowy fix IEEE-754 dla `ERNIE-5.5-Flash-Preview` wszedł oficjalnie do `omlx/patches/ernie5_5/loading.py` (koniec ręcznego patchowania!). Dopisano 3 nowe pola `integrations.*` (`transformers_engine_enabled`, `latest_transformers_enabled`, `splash_max_concurrent_requests`) do [`settings.json`](settings.json).
   * **Splash `1.7.5-m1` (`/opt/homebrew/bin/splash-m1`):** Zaktualizowano Splash M1 z `1.7.4-m1` do **`1.7.5-m1`** (stabilniejsze agentowe `tool_calls`, brak ucinania `</think>`, dynamiczne narzędzia bez utraty prefix cache dla `Inkling`/`Flint`, zwalnianie prefix cache przy `idle`, wsparcie `Ternary-Bonsai-2.5-27B-GGUF:PQ2_0`).
