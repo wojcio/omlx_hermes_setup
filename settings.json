@@ -137,7 +137,10 @@
     "splash_ssd_cache_gb": null,
     "splash_ane_prefill": true,
     "splash_activations": "bf16",
-    "macos_say_enabled": false
+    "macos_say_enabled": false,
+    "latest_transformers_enabled": false,
+    "splash_max_concurrent_requests": null,
+    "transformers_engine_enabled": false
   },
   "ui": {
     "language": "en",

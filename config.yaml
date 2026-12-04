@@ -87,6 +87,10 @@ providers:
         context_length: 262144
         max_tokens: 32768
         supports_vision: true
+      flint-v1.1-MLX-8bit:
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
       flint-oQ8e:
         context_window: 262144
         context_length: 262144
@@ -131,6 +135,11 @@ providers:
         max_tokens: 32768
         supports_vision: true
       gemma-4-31B-it-oQ6e-mtp:
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
+        supports_vision: true
+      Ternary-Bonsai-2.5-27B-mlx-2bit:
         context_window: 262144
         context_length: 262144
         max_tokens: 32768

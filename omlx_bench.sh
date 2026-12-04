@@ -503,7 +503,7 @@ def run_canitedit_stage(model_id: str, stage: str, spec: dict, args, out_dir: pa
     sol_archive = out_dir / "solutions" / f"{safe_id}__{stage}.py"
     sol_archive.parent.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.TemporaryDirectory(prefix=f"omlx_bench_{stage}_") as td:
+    with tempfile.TemporaryDirectory(prefix="work_") as td:
         tdir = pathlib.Path(td).resolve()
         subprocess.run(["git", "init", "-q"], cwd=str(tdir), check=True)
         sol_path = tdir / "solution.py"
@@ -515,7 +515,8 @@ def run_canitedit_stage(model_id: str, stage: str, spec: dict, args, out_dir: pa
             "Rules:\n"
             "- Read and modify `solution.py` in place; keep existing public class/function names and signatures compatible unless the requirement says otherwise.\n"
             "- Use only the Python standard library.\n"
-            "- You may run quick sanity checks with `python3`, then finish concisely once `solution.py` is updated.\n"
+            "- Work strictly offline: do NOT use web search, web fetch, curl, pip install, or any external network/dataset lookups.\n"
+            "- You may run quick local sanity checks with `python3`, then finish concisely once `solution.py` is updated.\n"
         )
 
         log_offset = DEFAULT_OMLX_LOG.stat().st_size if DEFAULT_OMLX_LOG.exists() else 0
@@ -531,7 +532,7 @@ def run_canitedit_stage(model_id: str, stage: str, spec: dict, args, out_dir: pa
             model_spec,
             "--auto",
             "--title",
-            f"bench:{stage}:{model_id}",
+            f"task:{model_id}",
         ]
         if args.archive:
             cmd.append("--archived")

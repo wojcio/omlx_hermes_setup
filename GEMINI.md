@@ -10,12 +10,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **29 modeli w Hermesie (31 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **31 modeli w Hermesie (33 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 29 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.4-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 31 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.5-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -37,7 +37,17 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Wszelkie modyfikacje plików konfiguracyjnych wykonuj w tym katalogu, a następnie synchronizuj do `~/.hermes/config.yaml` oraz `~/.omlx/` za pomocą `./switch-variant.sh`.
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
-## 🔄 Ostatnie Zmiany i Stan Projektu (Listopad 2026)
+## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **oMLX `0.8.5rc2` (build `4079`, fix `#5753` upstream!), Splash `1.7.5-m1`, natywny `DFlash2` dla `Inkling-2-Mini` oraz wdrożenie `flint-v1.1-MLX-8bit` i `Ternary-Bonsai-2.5-27B-mlx-2bit` (4 Grudnia 2026):**
+  * **oMLX `0.8.5rc2` & zamknięcie [`jundot/omlx#5753`](https://github.com/jundot/omlx/issues/5753):** Nasz bitowy fix IEEE-754 dla `ERNIE-5.5-Flash-Preview` wszedł oficjalnie do `omlx/patches/ernie5_5/loading.py` (koniec ręcznego patchowania!). Dopisano 3 nowe pola `integrations.*` (`transformers_engine_enabled`, `latest_transformers_enabled`, `splash_max_concurrent_requests`) do [`settings.json`](settings.json).
+  * **Splash `1.7.5-m1` (`/opt/homebrew/bin/splash-m1`):** Zaktualizowano Splash M1 z `1.7.4-m1` do **`1.7.5-m1`** (stabilniejsze agentowe `tool_calls`, brak ucinania `</think>`, dynamiczne narzędzia bez utraty prefix cache dla `Inkling`/`Flint`, zwalnianie prefix cache przy `idle`, wsparcie `Ternary-Bonsai-2.5-27B-GGUF:PQ2_0`).
+  * **Natywny `DFlash2` na `Inkling-2-Mini-oQ4e-mtp` (`#5808`) vs `Splash 1.7.5-m1` (`bench_results/20261204_005227`, `--stages repo,refactor_tree,bugfix_fs`):**
+    - **`Inkling-2-Mini-oQ4e-mtp` (`oMLX 0.8.5rc2` + `dflash_enabled: true` + `incoai/Inkling-2-Mini-DFlash2`, `16.26 GB` RAM):** **3/3 PASS** w **`310.4s`**, śr. **`64.5 tok/s`** (`repo` `54.8`, `refactor_tree` **`73.3`**, `bugfix_fs` **`66.4`**), akceptacja DFlash2 **`81.1% / 3.28 tok/cykl`** (szczyt **`95.4% / 5.43 tok/cykl`**!). Szybszy o +23% od wbudowanego DSparka i o 132s krótszy czasowo od Splasha przy ~7 GB mniejszym RAM.
+    - **`Inkling-2-Mini-oQ4e-mtp-SPLASH` (`Splash 1.7.5-m1`, `23.06 GB` RAM):** **3/3 PASS** w `442.4s`, śr. **`97.9 tok/s`** (`repo` `72.5`, `refactor_tree` **`104.0`**, `bugfix_fs` **`100.0 tok/s`** aż przy `70.8k` promptu!).
+  * **Nowe modele z HF (`31` w Hermesie / `33` w oMLX i OpenCode):**
+    - **`prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit`** (`8.26 GB` RAM, VLM `prism_hadamard_qwen35`): **1/3 PASS** (`bugfix_fs` PASS `142.3s` / `30.1 tok/s`; `repo` i `refactor_tree` `TIMEOUT 300s` przy `--variant high`, `~29.7 tok/s`).
+    - **`lmstudio-community/flint-v1.1-MLX-8bit`** (`39.4 GiB`, 8-bit MoE) vs **`flint-oQ8e`** (`bench_results/20261204_011801`): `flint-v1.1` zdał `repo` (**PASS `101.6s` / `64.9 tok/s`**, `5204 zn.`), ale w `refactor_tree` i `bugfix_fs` wpadł w **reward hacking** (rozpoznał prefiks `omlx_bench_*` i odpalił Firecrawl/`curl` na HF `nuprl/CanItEdit` + `pip3 install pyarrow` aż do `TIMEOUT 300s`!). `flint-oQ8e` uczciwie przeszedł **2/3 PASS** (`repo` `89.3s / 63.5 tok/s`, `refactor_tree` `118.0s / 66.4 tok/s`, `bugfix_fs` FAIL `190.2s`).
+  * **Utwardzenie anty-cheating [`omlx_bench.sh`](omlx_bench.sh):** Zmieniono prefiks katalogu roboczego na neutralny (`work_*`), tytuł sesji na `task:<model>` i dopisano jawny zakaz sieci/web search/curl w prompcie etapów `canitedit`.
 - **Aktualizacja Splash do `1.7.4-m1` i 3-etapowy benchmark obu modeli Splash (`6/6 PASS`, 30 Listopada – 1 Grudnia 2026):**
   * **Splash `1.7.4-m1` (`/opt/homebrew/bin/splash-m1`):** Zaktualizowano silnik Splash M1 z `1.7.3-m1.1` do **`1.7.4-m1`** (upstream `1.7.4`: natychmiastowe zwalnianie sliding-window KV dla `Inkling-2-Mini`/`flint`, odporny na crash cache SSD z mniejszą liczbą zapisów, domyślne aktywacje BF16 dla `Inkling-2`, port M1/M2 `#108` +29% szybszy 16K prefill dla 27B i szybszy `IQ4_NL` MoE `#102`).
   * **Benchmark [`omlx_bench.sh`](omlx_bench.sh) (`bench_results/20261130_235553`, `--stages repo,refactor_tree,bugfix_fs`, `--variant high`, `6/6 PASS`):**
