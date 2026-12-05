@@ -296,7 +296,7 @@ Poniższa tabela pozwala szybko porównać wszystkie **32 modele** w Hermesie po
 3. **Praca na lokalnym oknie 1 048 576 tokenów (1M) z `Qwen4-35B-A3B-oQ8e-mtp`:**
    - Jako jedyny model w konfiguracji ma odblokowane pełne natywne okno **1M tokenów** jednocześnie w oMLX, Hermesie i OpenCode.
    - Dzięki architekturze hybrydowej (**tylko 10 z 40 warstw** używa KVCache) oraz kompresji **8-bit TurboQuant KV**, pełny 1M kontekstu zajmuje jedynie **`~10–12 GiB`** KV cache. W połączeniu z **`57.94 GB`** wag modelu (w tym 23 GB tablicy N-gram w RAM bez offloadu na SSD) całkowity koszt 1M sesji to **`~70 GB` RAM** — z ponad 105 GB zapasu pod limitem `186 GB`!
-   - Idealny do dużych wieloplikowych projektów, audytów całych baz kodu i długich sesji badawczych przy utrzymaniu **`95–130+ tok/s`**.
+   - Idealny do dużych wieloplikowych projektów, audytów całych baz kodu i długich sesji badawczych przy utrzymaniu **`95–154 tok/s`** (zobacz pełny raport **[`Qwen4.md`](Qwen4.md)** z wynikami `4/4 PASS` oraz pilotażem 100% offline `Plan (oQ6e) → Build (Qwen4 1M)` w OpenCode `v2.4.5`).
 
 4. **Praca z bardzo dużymi modelami (>150 GB RAM) – Bezwzględny Wariant 1:**
    - Podczas korzystania z modeli:

@@ -12,6 +12,7 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
    - Tabela parametrów dla **32 modeli w Hermesie (34 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
+   - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
    - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 32 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
@@ -38,6 +39,8 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Dodanie raportu case study [`Qwen4.md`](Qwen4.md) („Qwen4 na oMLX”) i aktualizacja odnośników w dokumentacji (5 Grudnia 2026):**
+  * Utworzono dedykowany raport [`Qwen4.md`](Qwen4.md) (w obu repozytoriach: `omlx_hermes_config` i `opencode_omlx`) dokumentujący architekturę `Qwen4-35B-A3B-oQ8e-mtp` z lokalnym oknem `1M` (`~70 GB` RAM łącznie), wyniki `omlx_bench.sh --stages all` (`4/4 PASS`, `103.4` śr. / `147.8` szczyt) oraz zweryfikowany pilotaż 100% offline OpenCode `v2.4.5` (`plan: Qwen3.8-Flash-Next-oQ6e-mtp` → automatyczny swap LRU `16.4s` → `build: Qwen4-35B-A3B-oQ8e-mtp`, szczyt **`153.9 tok/s`**, `100%` ukrytych testów `refactor_tree` PASS, `0` błędów `HTTP 507`, `0` swapów z agenta `title`). Podlinkowano [`Qwen4.md`](Qwen4.md) z [`README.md`](README.md), [`konfiguracja-modeli.md`](konfiguracja-modeli.md) i [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
 - **Aktualizacja dokumentacji Markdown i wskazanie `Qwen4-35B-A3B-oQ8e-mtp` jako lidera z lokalnym oknem 1M (5 Grudnia 2026):**
   * Odświeżono wszystkie pliki dokumentacji ([`README.md`](README.md), [`konfiguracja-modeli.md`](konfiguracja-modeli.md), [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md) oraz `opencode_omlx/README.md`) pod kątem spójnych liczb (`32` modele w Hermesie / `34` w oMLX i OpenCode, `oMLX 0.8.5` build `4100`, `Splash 1.7.5-m1`), pełnej tabeli wyników grudniowych wieloetapowych benchmarków (`omlx_bench.sh --stages all`, sekcja `5.6`) oraz wyraźnego wskazania **`Qwen4-35B-A3B-oQ8e-mtp`** jako **nowego lidera całej konfiguracji z lokalnym kontekstem `1 048 576` (1M)** (`4/4 PASS`, `103.4 tok/s` śr. / `147.8` szczyt, `~70 GB` RAM przy 1M z 8-bit KV dzięki 10/40 warstwom KVCache; domyślny startowy model `Qwen3.8-Flash-Next-oQ5e-mtp` pozostawiono bez zmian).
 - **oMLX `0.8.5` (build `4100`) oraz wdrożenie i rekordowy benchmark **`Qwen4-35B-A3B-oQ8e-mtp`** (`4/4 PASS`, **`103.4 tok/s`** śr. / **`147.8 tok/s`** szczyt!, 4 Grudnia 2026):**

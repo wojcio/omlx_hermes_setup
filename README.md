@@ -18,7 +18,9 @@ W grudniowym wieloetapowym benchmarku [`omlx_bench.sh --stages all`](omlx_bench.
 | **Szybki start CLI** | `hermes -m Qwen4-35B-A3B-oQ8e-mtp` / w OpenCode: `omlx/Qwen4-35B-A3B-oQ8e-mtp` *(na samej górze listy `/models`)* |
 
 > [!NOTE]
-> Domyślnym modelem startowym Hermesa pozostaje na razie sprawdzony **`Qwen3.8-Flash-Next-oQ5e-mtp`** (`is_default: true`), natomiast **`Qwen4-35B-A3B-oQ8e-mtp`** jest ustawiony na samej górze list i stanowi rekomendowany wybór nr 1 do dużych projektów, analizy całych repozytoriów oraz pracy na kontekście do **1 miliona tokenów lokalnie**.
+> Domyślnym modelem startowym Hermesa pozostaje na razie sprawdzony **`Qwen3.8-Flash-Next-oQ5e-mtp`** (`is_default: true`), natomiast **`Qwen4-35B-A3B-oQ8e-mtp`** jest ustawiony na samej górze list i stanowi rekomendowany wybór nr 1 do dużych projektów, analizy całych repozytoriów oraz pracy na kontekście do **1 miliona tokenów lokalnie** (w OpenCode v2.4.5 jest domyślnym agentem `build` w 100% offline workflow `Plan (oQ6e) → Build (Qwen4)`).
+>
+> 📄 **Pełny raport wydajności i test E2E 100% offline:** 👉 **[Case Study: Qwen4 na oMLX (Qwen4.md)](Qwen4.md)**
 
 ---
 
@@ -37,6 +39,7 @@ Szczegółowy opis wszystkich **32 modeli w Hermesie (34 w oMLX)** — w tym now
 - **`Ternary-Bonsai-2-27B-MTPLX-Optimized-Speed`** (2-bit Hadamard 27B VLM, tylko **8.23 GB RAM**, **31.4 tok/s**) oraz **`Nanbeige4.3-33B-MLX-6bit`** (Dense 33B, okno **512k tokenów**, **19.6 tok/s**),
 - autonomicznego agenta kodującego **`flint-oQ8e`** (MoE 39.8B, 2.5B akt./tok, do **74.1 tok/s**), **`DeepSeek-V4-Flash-0731-MXFP4-MLX`**, **`Qwen3.8-27B-Coder390-...-MTP-DFlash2`**, **`Qwen3.8-27B-Uncensored-MLX-SPLASH`** (**Splash 1.7.5-m1**, **3/3 PASS**, **80.5 tok/s** śr. / do **118.0 tok/s** na M1/M2) oraz modeli zarchiwizowanych na zewnętrznym dysku USB-C z oznaczeniem **`[HDD]`** (`MiniMax-M3-ConfigI-MLX`, `Qwen3.5-122B`, `Qwen3-Coder-Next`, `Qwen3-235B`, `Step-3.5-Flash`, `Qwen3.8-27B-FP16_huzar_v1` / `-SPLASH`) — znajdziesz w plikach:
 
+👉 **[Case Study: Qwen4 na oMLX — 1M Kontekstu & Offline Plan→Build (Qwen4.md)](Qwen4.md)**  
 👉 **[Przewodnik Użytkownika & Use Cases dla 7 Ról (HowTo_JakUzywac.md)](HowTo_JakUzywac.md)**  
 👉 **[Konfiguracja Techniczna Modeli & Hugging Face (konfiguracja-modeli.md)](konfiguracja-modeli.md)**
 
@@ -118,6 +121,7 @@ Skrypt `./switch-variant.sh` automatycznie sprawdza, czy oMLX jest zainstalowany
 
 ## 📁 Zawartość repozytorium
 
+- **[`Qwen4.md`](Qwen4.md)** – Case study **„Qwen4 na oMLX”**: budżet RAM dla lokalnego okna `1M`, wyniki `--stages all` (`4/4 PASS`) oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5` (`16.4s` swap LRU, szczyt **`153.9 tok/s`**).
 - **[`HowTo_JakUzywac.md`](HowTo_JakUzywac.md)** – Praktyczny przewodnik jak uruchamiać Hermesa oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych.
 - **[`konfiguracja-modeli.md`](konfiguracja-modeli.md)** – Kompletna dokumentacja techniczna **32 modeli w Hermesie (34 w oMLX)**, linki Hugging Face oraz wyniki wieloetapowych benchmarków (w tym lider 1M `Qwen4-35B-A3B-oQ8e-mtp`).
 - **[`config.yaml`](config.yaml)** – Aktywna konfiguracja agenta Hermes (domyślnie Wariant 1).

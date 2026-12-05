@@ -277,11 +277,13 @@ Od 29 Listopada 2026 skrypt [`./omlx_bench.sh`](omlx_bench.sh) został rozszerzo
 2. **Pełna rezydentność bez offloadu na SSD:** Wagi 8-bit `oQ8e` iMatrix + pełna `23 GB` tablica N-gram PLE (`qwen4_ple_ssd_offload: false`) zajmują **`57.94 GB` RAM**. Razem z pełnym 1M KV Cache daje to **`~70 GB` łącznego zużycia RAM** — pozostawiając **ponad 105 GB wolnego zapasu** pod limitem Metal `186 GB`.
 3. **Brak spadku tempa przy głębokim kontekście:** W 9-turowym zadaniu `bugfix_dpll` (`bench_results/20261204_233027`) model utrzymał **`100.8 tok/s`** średnio (szczyt **`130.4 tok/s`** przy `43.2k` z MTP `5.57 tok/cykl` i **`89.2–98.8 tok/s`** przy `47.1k` kontekstu, TTFT `0.56–1.17s`), a w żywej sesji produkcyjnej (2026-12-05) stabilne **`95.8–110.8 tok/s`** na 20k–42k kontekstu.
 4. **Spójność 1:1 w całym stosie:** Pełne okno **`1 048 576`** (`max_tokens: 32 768`) jest skonfigurowane jednocześnie w `model_settings*.json` (`oMLX`), `config*.yaml` (`Hermes`) oraz `opencode.json*` (`OpenCode`).
+5. **Zweryfikowany workflow 100% offline `Plan (oQ6e) → Build (Qwen4 1M)`:** Pełny raport case study z pilotażu E2E w OpenCode `v2.4.5` (automatyczny swap LRU `oQ6e → Qwen4` w **`16.4s`**, szczyt **`153.9 tok/s`**, `0` błędów `HTTP 507`, 100% ukrytych testów `refactor_tree` PASS) znajduje się w **[`Qwen4.md`](Qwen4.md)**.
 
 ---
 
 ## 6. Zestawienie Plików Konfiguracyjnych
 
+- `Qwen4.md` – Case study **„Qwen4 na oMLX”** (matematyka RAM dla okna `1M`, wyniki `--stages all` oraz raport E2E offline `Plan → Build`).
 - `config.yaml` / `config.variant1-single-model.yaml` – Konfiguracja Hermesa dla Wariantu 1.
 - `config.variant2-dual-model.yaml` – Konfiguracja Hermesa dla Wariantu 2.
 - `model_settings.json` / `model_settings.variant1-single-model.json` – Ustawienia modeli oMLX dla Wariantu 1 (`1M` dla `Qwen4-35B-A3B-oQ8e-mtp`, `512k` dla `Nanbeige4.3`, `256k` dla pozostałych).

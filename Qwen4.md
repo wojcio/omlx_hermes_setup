@@ -1,0 +1,145 @@
+# Qwen4 na oMLX — Case Study (Lokalny Kontekst 1M & Workflow Plan → Build 100% Offline)
+
+**Data pomiarów:** 4–5 grudnia 2026  
+**Platforma:** Mac Studio M2 Ultra (192 GB Unified Memory, sufit Metal `iogpu.wired_limit_mb=186777` / `186 GB`)  
+**Stos:** `oMLX 0.8.5` (build `4100`), `MLX 0.32.5`, `OpenCode v2.4.5`, `Hermes Agent`  
+**Model główny (Executor 1M):** [`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)  
+**Model planujący (Planner 6-bit):** [`Jundot/Qwen3.8-Flash-Next-oQ6e-mtp`](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)
+
+---
+
+## 1. Streszczenie (TL;DR)
+
+Wdrożenie **`Qwen4-35B-A3B-oQ8e-mtp`** na stabilnym **`oMLX 0.8.5`** ustanowiło nowy rekord jakości i wydajności na Mac Studio M2 Ultra oraz umożliwiło uruchomienie **w pełni lokalnego, działającego w 100% offline dwuetapowego workflow `Plan → Build`** w OpenCode `v2.4.5`:
+
+- **Pełny 4-etapowy benchmark (`omlx_bench.sh --stages all`):** **4/4 PASS** w `406.1s` *(pierwszy lokalny model przechodzący wszystkie 4 etapy, w tym trudny SAT-solver `bugfix_dpll` przy `47.1k` promptu)* — średnio **`103.4 tok/s`**, szczyt **`147.8 tok/s`** (Lightning MTP `75.4%`, do `5.57 tok/cykl`).
+- **Lokalne okno kontekstu `1 048 576` (1M) w `~70 GB` RAM:** dzięki hybrydowej architekturze (**tylko 10 z 40 warstw** używa pełnej uwagi `KVCache`) oraz kompresji **8-bit TurboQuant KV**, pełny 1 milion tokenów zajmuje zaledwie `~10–12 GiB` KV cache obok `57.94 GB` wag 8-bit `oQ8e` (z pełną tablicą N-gram 23 GB w RAM, bez offloadu na SSD). Pod limitem `186 GB` zostaje **>105 GB zapasu**.
+- **Pilotaż E2E 100% offline (`Plan` na `oQ6e` → `Build` na `Qwen4`):**
+  - Faza 1 (`--agent plan` → `Qwen3.8-Flash-Next-oQ6e-mtp`): `193.6s` *(z ładowaniem 141 GB z SSD)*, `60.3–100.3 tok/s`, plik źródłowy nietknięty (`read-only`), konkretny plan (`10 835` znaków).
+  - Automatyczny swap LRU w `oMLX 0.8.5` (`oQ6e` 141 GB → `Qwen4` 58 GB): **`16.4s`** (`1.8s` wyładowanie + `14.6s` ładowanie), **`0` błędów `HTTP 507`**, **`0` ukrytych swapów** ze strony agentów `title`/`explore`.
+  - Faza 2 (`--agent build` → `Qwen4-35B-A3B-oQ8e-mtp`): `193.2s` *(w tym swap)*, `15` tur (`18 644` tokenów), **`97.5–153.9 tok/s`** *(nowy rekord szczytowy **`153.9 tok/s`**, ważona śr. czystego decode **`115.9 tok/s`**, TTFT `0.47–1.29s`)*, **100% ukrytych testów jednostkowych PASS (`rc=0`)**.
+
+---
+
+## 2. Architektura `Qwen4-35B-A3B-oQ8e-mtp` i Matematyka Pamięci dla 1M Kontekstu
+
+`oMLX 0.8.5` (build `4100`) wprowadził day-0 wsparcie architektury `qwen4_moe` (`#5921`) ze wspólnym potokiem `activation_fp16_enabled: true` i `Lightning MTP`. Telemetria `omlx.memory_monitor` z `server.log` potwierdza wyjątkową efektywność pamięciową tego modelu:
+
+```text
+Model info set: 40 layers (10 KVCache), 2 KV heads, 16 Q heads, 256 head_dim.
+Estimated memory per 64-token block: 1.42 MB, KV override 22.73 KB/tok
+```
+
+| Składnik pamięci w RAM (`186 GB` sufit Metal) | Alokacja | Szczegóły techniczne |
+| :--- | ---: | :--- |
+| **Wagi modelu 8-bit `oQ8e` iMatrix + MTP + VLM** | `~35 GB` | 35B MoE (256 ekspertów, top-8 = `3B` akt./tok), natywne VLM (obraz/wideo) |
+| **Tablica N-gram PLE w RAM** (`qwen4_ple_ssd_offload: false`) | `~23 GB` | 100% rezydentna w Unified Memory — zero opóźnień I/O z SSD |
+| **Razem model załadowany w oMLX** | **`57.94 GB`** | Rozmiar na SSD: `62.1 GB` (`28` plików) |
+| **KV Cache przy pełnym `1 048 576` (1M) z 8-bit TurboQuant KV** | **`~10–12 GiB`** | Tylko **10/40 warstw** używa KVCache (`30` warstw liniowych/GDN o stałym stanie; surowe FP16 = `20.0 GiB` @1M) |
+| **Łącznie przy pełnym 1M kontekstu** | **`~70 GB`** | **Ponad `105 GB` bezpiecznego zapasu** pod limitem `186 GB`! |
+
+Kluczowe ustawienia aktywne 1:1 w oMLX (`model_settings*.json`), Hermesie (`config*.yaml`) oraz OpenCode (`opencode.json*`):
+- `max_context_window: 1048576` (`1M`), `max_tokens: 32768`,
+- `trust_remote_code: true`, `mtp_enabled: true`, `activation_fp16_enabled: true`,
+- `qwen4_ple_ssd_offload: false`, `turboquant_kv_enabled: true`, `turboquant_kv_bits: 8.0`.
+
+---
+
+## 3. Benchmark Wieloetapowy (`omlx_bench.sh --stages all`)
+
+Pełny 4-etapowy przebieg (`bench_results/20261204_233027`, `--variant high`, `--timeout 300`) — jedyny przetestowany model, który przeszedł wszystkie cztery etapy łącznie z trudnym SAT-solverem DPLL (`CanItEdit 85_dpll`):
+
+| Etap (`--stages all`) | Wynik | Czas | Tury | Max prompt | Śr. `tok/s` | Szczyt `tok/s` | Lightning MTP (`tok/cykl`) |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `repo` *(opis repo + cold load 58 GB)* | **PASS** | `48.5s` | `3` | `27 782` | `76.4` | — | `70.0%` (`2.20`) |
+| `refactor_tree` *(`CanItEdit 24_tree_abstractions`)* | **PASS** | `36.7s` | `6` | `23 888` | **`125.0`** | **`147.8`** | `76.5%` (`2.88`) |
+| `bugfix_fs` *(`CanItEdit 104_filesystem`)* | **PASS** | `53.2s` | `4` | `24 070` | **`97.3`** | — | `73.8%` (`2.27`) |
+| `bugfix_dpll` *(`CanItEdit 85_dpll` — SAT-solver)* | **PASS** | `262.1s` | `9` | **`47 067`** | **`100.8`** | **`130.4`** *@43.2k* | `76.8%` (`2.50`, szczyt **`5.57`**) |
+| **Podsumowanie (`4/4 PASS`)** | **4/4 PASS** | **`406.1s`** | `22` | `47 067` | **`103.4`** | **`147.8`** | **`75.4%` (`2.51`)** |
+
+Nawet przy `47.1k` tokenów promptu w końcowych turach `bugfix_dpll` model utrzymywał **`89.2–98.8 tok/s`** przy `TTFT 0.56–1.17s`.
+
+---
+
+## 4. Architektura 100% Offline w OpenCode `v2.4.5`: `Plan (oQ6e)` → `Build (Qwen4 1M)`
+
+### Motywacja
+`Qwen4-35B-A3B-oQ8e-mtp` aktywuje tylko `3B` parametrów na token: w wykonaniu konkretnego planu jest błyskawiczny i bezbłędny, natomiast do najgłębszej analizy architektonicznej warto zaprzęc cięższy model 6-bitowy **`Qwen3.8-Flash-Next-oQ6e-mtp`** (`141.1 GB` RAM, `60–100 tok/s`). Oba modele nie zmieszczą się jednocześnie w `186 GB` (`141.1 + 57.9 = 199.0 GB`), ale przy czystym rozdzieleniu faz `oMLX 0.8.5` (`engine_pool.py`) wykonuje **pojedynczy automatyczny swap LRU** bez żadnych błędów pamięci.
+
+```mermaid
+flowchart TD
+    Start["Użytkownik w OpenCode v2.4.5"] --> Default["Domyślny agent: build<br/>omlx/Qwen4-35B-A3B-oQ8e-mtp<br/>(57.9 GB RAM, 1M kontekst, 103-154 tok/s)"]
+    Default -->|"Klawisz Tab na trudne zadanie<br/>(swap LRU: 33.8s)"| Plan["Agent: plan (read-only)<br/>omlx/Qwen3.8-Flash-Next-oQ6e-mtp<br/>(141.1 GB RAM, 6-bit, 256k, 60-100 tok/s)"]
+    Plan -->|"subagent explore dziedziczy oQ6e (0 swapów)"| Blueprint["Konkretny Plan Zmian<br/>(pliki, sygnatury, niezmienniki, Non-Goals, testy)"]
+    Blueprint -->|"Klawisz Tab → build<br/>(1× swap LRU: 16.4s, 0 HTTP 507)"| Build["Agent: build (read/write/bash)<br/>omlx/Qwen4-35B-A3B-oQ8e-mtp<br/>(0 dalszych swapów, 100% offline)"]
+    Build --> Tests["Edycje + Testy Jednostkowe PASS"]
+```
+
+### Konfiguracja (`opencode.json` / `opencode.json.remote`, schemat v2 `"agents"`)
+
+OpenCode `v2.4.5` wprowadził natywny, nieprzestarzały klucz **`"agents"`** (`Config.AgentEncoded`, `0` ostrzeżeń normalizacji; stary `"agent"` jest `@deprecated`). Konfiguracja zachowuje wbudowane uprawnienia read-only agenta `plan` (w tym zapis planów w `~/.opencode/plan/*`) i nie nadpisuje `explore`/`general`, dzięki czemu subagenty dziedziczą model aktywnego agenta:
+
+```json
+  "model": "omlx/Qwen4-35B-A3B-oQ8e-mtp",
+  "agents": {
+    "plan": {
+      "model": "omlx/Qwen3.8-Flash-Next-oQ6e-mtp",
+      "system": "You are the architectural planner preparing an unambiguous execution blueprint for a fast local executor model (Qwen4-35B-A3B, 1M context). Always inspect the actual repository files before proposing changes. Your final plan MUST be concrete and self-contained, specifying: (1) exact file paths ([MODIFY]/[NEW]/[DELETE]) and target symbols/functions, (2) data structures, signatures, invariants, and edge cases, (3) explicit Non-Goals (what must NOT be changed), (4) ordered atomic implementation steps, and (5) exact test/build commands and pass criteria."
+    },
+    "build": {
+      "model": "omlx/Qwen4-35B-A3B-oQ8e-mtp"
+    }
+  }
+```
+*(W `opencode.json.remote` identyczny blok korzysta z prefiksu `omlxremote/` przez Tailscale VPN.)*
+
+Walidacja schematu (`opencode reload` → `opencode debug config --print-logs` → `opencode debug agents`):
+- **`0` ostrzeżeń normalizacji / deprecacji**,
+- `plan` → `model: {'id': 'Qwen3.8-Flash-Next-oQ6e-mtp', 'providerID': 'omlx'}`, `system_len: 556`, `perms: 9`, `instructions: True`,
+- `build` → `model: {'id': 'Qwen4-35B-A3B-oQ8e-mtp', 'providerID': 'omlx'}`, `perms: 7`,
+- `explore`, `general`, `title`, `summary`, `compaction` → `model: None` (dziedziczenie).
+
+---
+
+## 5. Wyniki Testu Pilotażowego E2E (100% Offline, `CanItEdit / refactor_tree`)
+
+Przeprowadzono pełny, izolowany test end-to-end na zadaniu `24_tree_abstractions` (`refactor_tree.json` — refaktoring struktur drzewiastych na niemutowalne i łańcuchowe, weryfikowany ukrytym zestawem testów jednostkowych). Żadne z wywołań `opencode run` **nie otrzymało flagi `--model`** — wybór modeli i swap były w 100% sterowane przez nową konfigurację.
+
+### Tabela Zbiorcza Pilotażu
+
+| Etap | Model wybrany automatycznie | Czas | Tury / Tokeny | Prędkość decode (`tok/s`) | Obserwacja z `~/.omlx/logs/server.log` |
+| :--- | :--- | ---: | :---: | :---: | :--- |
+| **Faza 1 (`--agent plan`)** | `Qwen3.8-Flash-Next-oQ6e-mtp` | `193.6s` *(w tym `34.1s` cold load)* | `5` tur / `8 900` tok. (`10 835` zn. planu) | `60.3 – 100.3 tok/s` (TTFT `0.70–1.53s`) | `solution.py` **nietknięty**; wyłącznie `oQ6e` |
+| **Automatyczny Swap LRU (`oQ6e → Qwen4`)** | `oMLX 0.8.5` `engine_pool` | **`16.4s`** (`1.8s` unload + `14.6s` load) | — | — | `Evicting 'Qwen3.8-Flash-Next-oQ6e-mtp' to fit 'Qwen4-35B-A3B-oQ8e-mtp' under the admission soft target (208.63GB > 171.00GB)` — **`0` błędów `HTTP 507`** |
+| **Faza 2 (`--agent build`)** | `Qwen4-35B-A3B-oQ8e-mtp` | `193.2s` *(w tym `16.4s` swap)* | `15` tur / `18 644` tok. (prompt `12.5k → 32.0k`) | **`97.5 – 153.9 tok/s`** *(ważona śr. czystego decode **`115.9 tok/s`**, TTFT `0.47–1.29s`)* | Nowy rekord szczytowy **`153.9 tok/s`**; wyłącznie `Qwen4` |
+| **Ukryte testy jednostkowe** | `python3 test_hidden.py` | — | — | — | **`rc=0` (100% PASS)** |
+| **Test powrotny bez `--title` (`Qwen4 → oQ6e`)** | `Qwen3.8-Flash-Next-oQ6e-mtp` | **`33.8s`** swap (`1.1s` unload + `32.7s` load) | `1` tura | `31.6 tok/s` (`16` tok.) | Potwierdzono **`0` ukrytych swapów** ze strony agenta `title` |
+
+### Wybrane Tury Egzekucji `Qwen4-35B-A3B-oQ8e-mtp` (Faza 2)
+
+| Tura | Prompt (tok.) | Wygenerowane tokeny | TTFT | Czas całkowity | Prędkość decode |
+| :---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | `12 518` | `91` | `2.77s` | `3.44s` | **`135.0 tok/s`** |
+| 2 | `13 312` | `835` | `0.76s` | `6.19s` | **`153.9 tok/s`** *(szczyt!)* |
+| 3 | `14 192` | `1 324` | `0.75s` | `10.94s` | **`130.0 tok/s`** |
+| 9 | `19 458` | `5 322` | `1.03s` | `46.29s` | **`117.6 tok/s`** |
+| 11 | `25 452` | `192` | `0.73s` | `2.19s` | **`131.0 tok/s`** |
+| 12 | `25 675` | `4 596` | `0.47s` | `41.46s` | **`112.1 tok/s`** |
+| 15 | `31 959` | `1 269` | `0.74s` | `13.76s` | **`97.5 tok/s`** |
+
+---
+
+## 6. Praktyczny Workflow i Wnioski Architektoniczne
+
+### Jak używać na co dzień
+1. **OpenCode (`opencode`):**
+   - Startujesz od razu w domyślnym agencie **`build`** na **`Qwen4-35B-A3B-oQ8e-mtp`** (`1M` kontekstu, `103–154 tok/s`) — do codziennych zadań nie płacisz ani sekundy narzutu.
+   - Przy większym refaktoringu lub analizie architektury naciskasz **`Tab`** → przełączasz się na **`plan`** (`Qwen3.8-Flash-Next-oQ6e-mtp`, read-only, automatyczny swap `33.8s`) i uzgadniasz kompletny plan zmian.
+   - Ponownie naciskasz **`Tab`** → wracasz na **`build`** (`Qwen4`, automatyczny swap **`16.4s`**) i wykonujesz cały plan oraz testy z maksymalną szybkością lokalnie.
+2. **Hermes Agent (`hermes`):**
+   - Bezpośredni start z liderem 1M kontekstu: `hermes -m Qwen4-35B-A3B-oQ8e-mtp`.
+
+### Kluczowe lekcje wdrożeniowe
+- **Obie flagi `is_pinned: false` są warunkiem bezbłędnego swapu LRU:** gdyby którykolwiek z pary `oQ6e` / `Qwen4` był przypięty w oMLX, próba załadowania drugiego przekroczyłaby limit `186 GB` (`HTTP 507`).
+- **Nie przypisuj osobnego modelu do `explore`/`general` w trybie 100% lokalnym:** pozostawienie `model: None` zapewnia dziedziczenie modelu aktywnego agenta i eliminuje „ping-pong” pamięciowy w środku fazy.
+- **Kontrakt planu ma kluczowe znaczenie dla 3B aktywnych parametrów:** zwięzły inline `"system"` w `agents.plan` (ścieżki, sygnatury, niezmienniki, *Non-Goals*, komendy testów) gwarantuje, że `Qwen4-35B-A3B` dowozi 100% testów w pierwszym przebiegu.
