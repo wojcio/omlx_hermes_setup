@@ -60,8 +60,8 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 | 4 | `GLM-5.3-Flash-oQ4e-mtp` | [Jundot/GLM-5.3-Flash-oQ4e-mtp](https://huggingface.co/Jundot/GLM-5.3-Flash-oQ4e-mtp) | MLX oQ4e 320B MoE MTP (~173.9 GB) |
 | 4a | `Hy4-flash-oQ4h-mtp` | [Jundot/Hy4-flash-oQ4h-mtp](https://huggingface.co/Jundot/Hy4-flash-oQ4h-mtp) | MLX oQ4h Hy4-flash VLM MTP (~123.6 GB) |
 | 4a-e | `ERNIE-5.5-Flash-Preview` | [baidu/ERNIE-5.5-Flash-Preview](https://huggingface.co/baidu/ERNIE-5.5-Flash-Preview) | FP8 + MXFP4 ERNIE 5.5 MoE DSpark (~162.2 GB) |
-| 4b | `Inkling-2-Mini-oQ4e-mtp` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | MLX oQ4e Inkling 2 Mini VLM DSpark (~16.6 GB) |
-| 4b-s | `Inkling-2-Mini-oQ4e-mtp-SPLASH` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | Splash 1.7.3-m1.1 + `incoai/Inkling-2-Mini-DFlash2` (~23.1 GB) |
+| 4b | `Inkling-2-Mini-oQ4e-mtp` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | MLX oQ4e Inkling 2 Mini VLM + natywny DFlash2 (~16.3 GB) |
+| 4b-s | `Inkling-2-Mini-oQ4e-mtp-SPLASH` | [mlx-community/Inkling-2-Mini-oQ4e-mtp](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp) | Splash 1.7.5-m1 + `incoai/Inkling-2-Mini-DFlash2` (~23.1 GB) |
 | 4c | `Inkling-Small-mxfp4` | [mlx-community/Inkling-Small-mxfp4](https://huggingface.co/mlx-community/Inkling-Small-mxfp4) | MLX MXFP4 Inkling 1 Small VLM (~130.6 GB) |
 | 5 | `gemma-4-12B-it-oQ8e-mtp` | [Jundot/gemma-4-12B-it-oQ8e-mtp](https://huggingface.co/Jundot/gemma-4-12B-it-oQ8e-mtp) | MLX oQ8e Any-to-Any MTP (~13.0 GB) |
 | 6 | `gemma-4-31B-it-oQ6e-mtp` | [Jundot/gemma-4-31B-it-oQ6e-mtp](https://huggingface.co/Jundot/gemma-4-31B-it-oQ6e-mtp) | MLX oQ6e Dense VLM MTP (~26.3 GB) |
@@ -71,7 +71,7 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 | 9 | `flint-v1.1-MLX-8bit` | [lmstudio-community/flint-v1.1-MLX-8bit](https://huggingface.co/lmstudio-community/flint-v1.1-MLX-8bit) | MLX 8-bit Flint v1.1 MoE (~39.4 GB) |
 | 9a | `flint-oQ8e` | [mlx-community/flint-oQ8e](https://huggingface.co/mlx-community/flint-oQ8e) | MLX oQ8e MoE (~39.4 GB) |
 | 10 | `Qwen3.8-27B-Coder390-EfficientThink-Opus5.5-`<br>`GPT6Astra-Grok4.7-DSV4Pro-K3-SFT-RLOO-MTP-DFlash2` | [nerkyor/Qwen3.8-27B-Coder390-...-MTP-DFlash2](https://huggingface.co/nerkyor/Qwen3.8-27B-Coder390-EfficientThink-Opus5.5-GPT6Astra-Grok4.7-DSV4Pro-K3-SFT-RLOO-MTP-DFlash2) | MLX BF16 VLM (~30.6 GB) |
-| 11 | `Qwen3.8-27B-Uncensored-MLX-SPLASH` | [orcarouter/Qwen3.8-27B-Uncensored-MLX](https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-MLX) | Splash 1.6.1-m1.1 + DFlash2 (~15 GB) |
+| 11 | `Qwen3.8-27B-Uncensored-MLX-SPLASH` | [orcarouter/Qwen3.8-27B-Uncensored-MLX](https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-MLX) | Splash 1.7.5-m1 + DFlash2 (~15 GB) |
 | 12 | `Qwen3.8-27B-Uncensored-MLX` | [orcarouter/Qwen3.8-27B-Uncensored-MLX](https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-MLX) | MLX Dense 4-bit (~15 GB) |
 | 13 | `DeepSeek-V4-Flash-0731-MXFP4-MLX` | [TensorFold/DeepSeek-V4-Flash-0731-MXFP4-MLX](https://huggingface.co/TensorFold/DeepSeek-V4-Flash-0731-MXFP4-MLX) | MLX MXFP4 MoE (~159 GB) |
 | 14 | `DeepSeek-V4-Flash-0731-AWQ` | [True2456/DeepSeek-V4-Flash-0731-AWQ](https://huggingface.co/True2456/DeepSeek-V4-Flash-0731-AWQ) | AWQ / MLX MoE (~100 GB) |
@@ -96,22 +96,22 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 Dostępne są dwa zoptymalizowane warianty konfiguracji:
 
 ### 🏆 Wariant 1: Zero-Swap Dynamic (Domyślny & Rekomendowany: Kompresor = Model Sesji)
-* **Model główny:** Dowolny z 29 modeli w Hermesie (31 w oMLX, domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`)
+* **Model główny:** Dowolny z **32 modeli w Hermesie (34 w oMLX)** — domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, a jako **nowy lider 1M kontekstu** rekomendowany **`Qwen4-35B-A3B-oQ8e-mtp`** (`1 048 576` tokenów)
 * **Kompresor (`auxiliary.compression`):** `provider: auto`, `model: ""`
-* **Zasada działania:** Hermes dynamicznie używa do kompresji tego samego modelu, który aktualnie prowadzi konwersację (`Qwen3.8-Flash-Next`, `GLM-5.3-Flash`, `Hy4-flash`, `ERNIE-5.5-Flash-Preview`, `Inkling-Small`, `Inkling-2-Mini`, `Gemma 4`, `flint-oQ8e` itd.).
+* **Zasada działania:** Hermes dynamicznie używa do kompresji tego samego modelu, który aktualnie prowadzi konwersację (`Qwen4-35B-A3B-oQ8e-mtp`, `Qwen3.8-Flash-Next`, `GLM-5.3-Flash`, `Hy4-flash`, `ERNIE-5.5-Flash-Preview`, `Inkling-Small`, `Inkling-2-Mini`, `Gemma 4`, `flint-oQ8e` itd.).
 * **Zalety:**
   - **0 sekund opóźnienia przełączania modeli (Zero Swap)** – model jest już w RAM i w pamięci podręcznej KV.
   - Pełna dynamika: zmiana modelu w Hermesie automatycznie zmienia model wykonujący kompresję.
   - 100% zgodność z regułą pojedynczego modelu w RAM (`len(loaded) <= 1`, sufit pamięci oMLX `186 GB`).
 
 ### ⚡ Wariant 2: Dual-Model Resident (Szybki Dedykowany Kompresor 27B)
-* **Model główny:** `Qwen3.8-Flash-Next-oQ5e-mtp` (256k, ~119.9 GB)
-* **Kompresor (`auxiliary.compression`):** `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB, silnik **Splash 1.7.4-m1**)
-* **Zasada działania:** Dedykowany, mniejszy model 27B realizuje podsumowania kontekstu napędzany ultraszybkim silnikiem Splash 1.7.4-m1 z podziałem GPU/ANE (`share 0.26`), zarządcą pamięci `One memory ledger`, optymalizacją `Idle KV` oraz akceleracją spekulatywną DFlash2 (`3.5–3.92` tok/cykl).
+* **Model główny:** `Qwen3.8-Flash-Next-oQ5e-mtp` (256k, ~119.9 GB) lub `Qwen4-35B-A3B-oQ8e-mtp` (1M, ~57.9 GB)
+* **Kompresor (`auxiliary.compression`):** `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB, silnik **Splash 1.7.5-m1**)
+* **Zasada działania:** Dedykowany, mniejszy model 27B realizuje podsumowania kontekstu napędzany ultraszybkim silnikiem Splash 1.7.5-m1 z podziałem GPU/ANE (`share 0.26`), zarządcą pamięci `One memory ledger`, optymalizacją `Idle KV` oraz akceleracją spekulatywną DFlash2 (`3.5–3.92` tok/cykl).
 * **Integracja z Watchdogiem:** Model 27B Splash ma ustawioną flagę `"is_pinned": true` w `model_settings.json`, dzięki czemu demon Watchdoga nie wyładowuje go z pamięci obok modelu głównego.
-* **Pamięć RAM:** ~120 GB (`Flash-Next-oQ5e`) + 15 GB (`27B Splash`) + ~1.3 GB (`DFlash2 draft`) = **~136.3 GB** (swobodnie mieści się w 186 GB limitu Metal z ~50 GB zapasu).
-* **Zalety:** Błyskawiczny prefill (+29% na 16K w `1.7.4-m1`), generowanie **`80.5 tok/s` śr.** (do **`118.0 tok/s`**), minimalny TTFT **0.25–0.31s** i zerowe obciążenie głównego modelu podczas kompresji.
-* **Ograniczenie:** Wariant 2 nie powinien być używany z gigantami >150 GB (`GLM-5.3-Flash-oQ4e-mtp` 173.9 GB, `ERNIE-5.5-Flash-Preview` 162.2 GB, `DeepSeek-V4-Flash MXFP4` 159 GB, `MiniMax-M3` 156 GB), dla których należy aktywować Wariant 1 (Zero-Swap).
+* **Pamięć RAM:** ~120 GB (`Flash-Next-oQ5e`) + 15 GB (`27B Splash`) + ~1.3 GB (`DFlash2 draft`) = **~136.3 GB** (dla `Qwen4-35B-A3B-oQ8e-mtp` zaledwie **~74.5 GB**, zostawiając ponad 100 GB zapasu pod limitem `186 GB`).
+* **Zalety:** Błyskawiczny prefill (+29% na 16K od `1.7.4-m1`), generowanie **`80.5 tok/s` śr.** (do **`118.0 tok/s`**), minimalny TTFT **0.25–0.31s** i zerowe obciążenie głównego modelu podczas kompresji.
+* **Ograniczenie:** Wariant 2 nie powinien być używany z gigantami >150 GB (`GLM-5.3-Flash-oQ4e-mtp` 173.9 GB, `ERNIE-5.5-Flash-Preview` 155.4 GB, `DeepSeek-V4-Flash MXFP4` 159 GB, `MiniMax-M3` 156 GB), dla których należy aktywować Wariant 1 (Zero-Swap).
 
 ---
 
@@ -244,10 +244,39 @@ Test automatyczny [`./omlx_bench.sh`](omlx_bench.sh) w OpenCode (`describe the r
    - **Krytyczne poprawki w oMLX 0.8.3:** Fix `#5534` (utrzymanie historii tur po cache hit) oraz `#5476` (brak wycieku `<think>` do odpowiedzi) rozwiązały wcześniejsze problemy z pętlami.
    - **Wydajność:** Skok jakości z 3/10 do **10/10** — czysty **PASS w 181.7s**, **35.7 tok/s** decode, rewelacyjna akceptacja MTP **84.9% (`2.96 tok/cykl`)**, precyzyjna analiza kodu (`3505 zn.`).
 
-4. **Liderzy Przepustowości Decode:**
+4. **Liderzy Przepustowości Decode (Listopad 2026 — archiwalne przed Qwen 4):**
    - **Splash M1:** `Qwen3.8-27B-Uncensored-MLX-SPLASH` osiąga **72.9 tok/s** na silniku Splash 1.7.0-m1.1.
    - **Rodzina Qwen 3.8 Flash Next:** `oQ6e-mtp` (**64.2 tok/s**), `oQ5e-mtp` (**61.0 tok/s**).
    - **Lekkie MoE:** `flint-oQ8e` (**60.6 tok/s**), `UI-Venus-1.5-30B` (**54.7 tok/s**), `Ornith-1.5-35B` (**52.0 tok/s**).
+
+---
+
+### 5.6. Wieloetapowy Benchmark (`omlx_bench.sh --stages all`) & Nowy Lider `Qwen4-35B-A3B-oQ8e-mtp` z Oknem 1M (Grudzień 2026)
+
+Od 29 Listopada 2026 skrypt [`./omlx_bench.sh`](omlx_bench.sh) został rozszerzony o tryb wieloetapowy (`--stages repo,refactor_tree,bugfix_fs,bugfix_dpll` / `--stages all`) z 3 deterministycznymi, pure-stdlib zadaniami programistycznymi z Hugging Face [`nuprl/CanItEdit`](https://huggingface.co/datasets/nuprl/CanItEdit) weryfikowanymi ukrytymi testami jednostkowymi (`bench_tasks/canitedit/`). Wszystkie przebiegi wykonano na Mac Studio M2 Ultra (192 GB RAM, sufit `186 GB`, `oMLX 0.8.5` / `0.8.5rc2`, `Splash 1.7.4-m1` / `1.7.5-m1`, `--variant high`, `--timeout 300`).
+
+#### 🏆 Tabela Zbiorcza Wyników Grudniowych (`CanItEdit` + `repo`):
+
+| Model | Silnik / Akceleracja | RAM | Wynik | `repo` | `refactor_tree` | `bugfix_fs` | `bugfix_dpll` *(SAT)* | Śr. / Szczyt `tok/s` |
+| :--- | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🏆 **`Qwen4-35B-A3B-oQ8e-mtp`** *(Lider **1M**)* | `oMLX 0.8.5` + Lightning MTP + FP16 | `57.9 GB` | **4/4 PASS** | **PASS** `48.5s`<br>`76.4 tok/s` | **PASS** `36.7s`<br>**`125.0 tok/s`** | **PASS** `53.2s`<br>**`97.3 tok/s`** | **PASS** `262.1s`<br>**`100.8 tok/s`** @47k | **`103.4`** / **`147.8`** |
+| **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** | `Splash 1.7.5-m1` + `DFlash2` | `23.1 GB` | **3/3 PASS** *(3/4 w `all`)* | **PASS** `142.3s`<br>`72.5 tok/s` | **PASS** `61.5s`<br>**`104.0 tok/s`** | **PASS** `238.6s`<br>**`100.0 tok/s`** @70.8k | *`TIMEOUT 240s`* *(w 1.7.3-m1.1)* | **`97.9`** / **`104.0+`** |
+| **`Qwen3.8-27B-Uncensored-MLX-SPLASH`** | `Splash 1.7.4-m1` + `DFlash2` | `27.3 GB` | **3/3 PASS** | **PASS** `210.1s`*<br>`64.5 tok/s` | **PASS** `87.9s`<br>**`88.1 tok/s`** | **PASS** `97.0s`<br>**`83.5 tok/s`** | *(nie test. w serii)* | **`80.5`** / **`118.0`** |
+| **`Inkling-2-Mini-oQ4e-mtp`** *(natywny)* | `oMLX 0.8.5rc2` + natywny `DFlash2` (`#5808`) | **`16.3 GB`** | **3/3 PASS** | **PASS** `134.9s`<br>`54.8 tok/s` | **PASS** `69.4s`<br>**`73.3 tok/s`** | **PASS** `106.1s`<br>**`66.4 tok/s`** | *(nie test. w serii)* | **`64.5`** / **`73.3+`**<br>*(DFlash2 `81.1%` / `5.43`)* |
+| **`flint-oQ8e`** | `oMLX 0.8.5rc2` + router patch | `39.4 GB` | **2/3 PASS** | **PASS** `89.3s`<br>`63.5 tok/s` | **PASS** `118.0s`<br>`66.4 tok/s` | **FAIL** `190.2s`<br>`65.7 tok/s` | *(nie test. w serii)* | **`65.2`** |
+| **`flint-v1.1-MLX-8bit`** | `oMLX 0.8.5rc2` | `39.4 GB` | **1/3 PASS** | **PASS** `101.6s`<br>`64.9 tok/s` | *`TIMEOUT 300s`* *(web search)* | *`TIMEOUT 300s`* *(web search)* | *(nie test. w serii)* | **`64.9`** |
+| **`Ternary-Bonsai-2.5-27B-mlx-2bit`** | `oMLX 0.8.5rc2` (2-bit Hadamard VLM) | **`8.3 GB`** | **1/3 PASS** | *`TIMEOUT 300s`*<br>`29.7 tok/s` | *`TIMEOUT 300s`*<br>`29.7 tok/s` | **PASS** `142.3s`<br>`30.1 tok/s` | *(nie test. w serii)* | **`29.9`** |
+| **`GLM-5.3-Flash-oQ4e-mtp`** *(test A/B)* | `oMLX 0.8.5` + Lightning MTP | `173.8 GB` | **CanItEdit A/B** | **PASS** *(seria 5.5)* | **PASS** `98.8s`<br>`28.6 tok/s` | *(A/B 2 zad.)* | **PASS** `210.9s`<br>`28.7 tok/s` (`4082` tok.) | **`28.7`** |
+| **`ERNIE-5.5-Flash-Preview`** *(test A/B)* | `oMLX 0.8.5` (fix `#5753`) + DSpark | `155.4 GB` | **CanItEdit A/B** | **PASS** `401.4s`<br>`24.8–35.1 tok/s` | **PASS** `77.2s`<br>`32.5 tok/s` *(12L diff)* | *(A/B 2 zad.)* | **PASS** `343.3s`<br>`33.6 tok/s` (`8152` tok.) | **`33.1`** *(DSpark `85.1%`)* |
+
+*\* W czasie `repo` zawarta była jednorazowa kalibracja silnika Splash po aktualizacji.*
+
+#### 🧠 Dlaczego `Qwen4-35B-A3B-oQ8e-mtp` jest Nowym Liderem Lokalnego Kontekstu **1 048 576 (1M)**?
+
+1. **Architektura stworzona pod 1M w 192 GB RAM:** Z `40` warstw modelu aż `30` to warstwy liniowe/GDN o stałym rozmiarze stanu, a jedynie **10 warstw to pełna uwaga KVCache** (`2` głowy KV, `head_dim=256`). Estymator pamięci oMLX wskazuje **`22.73 KB/tok`** (`20.0 GiB` dla surowego FP16 KV przy pełnym `1 048 576`), co przy aktywnej kompresji **8-bit TurboQuant KV** (`turboquant_kv_bits: 8.0`) przekłada się na zaledwie **`~10–12 GiB` pamięci na 1 milion tokenów kontekstu**!
+2. **Pełna rezydentność bez offloadu na SSD:** Wagi 8-bit `oQ8e` iMatrix + pełna `23 GB` tablica N-gram PLE (`qwen4_ple_ssd_offload: false`) zajmują **`57.94 GB` RAM**. Razem z pełnym 1M KV Cache daje to **`~70 GB` łącznego zużycia RAM** — pozostawiając **ponad 105 GB wolnego zapasu** pod limitem Metal `186 GB`.
+3. **Brak spadku tempa przy głębokim kontekście:** W 9-turowym zadaniu `bugfix_dpll` (`bench_results/20261204_233027`) model utrzymał **`100.8 tok/s`** średnio (szczyt **`130.4 tok/s`** przy `43.2k` z MTP `5.57 tok/cykl` i **`89.2–98.8 tok/s`** przy `47.1k` kontekstu, TTFT `0.56–1.17s`), a w żywej sesji produkcyjnej (2026-12-05) stabilne **`95.8–110.8 tok/s`** na 20k–42k kontekstu.
+4. **Spójność 1:1 w całym stosie:** Pełne okno **`1 048 576`** (`max_tokens: 32 768`) jest skonfigurowane jednocześnie w `model_settings*.json` (`oMLX`), `config*.yaml` (`Hermes`) oraz `opencode.json*` (`OpenCode`).
 
 ---
 
@@ -255,8 +284,8 @@ Test automatyczny [`./omlx_bench.sh`](omlx_bench.sh) w OpenCode (`describe the r
 
 - `config.yaml` / `config.variant1-single-model.yaml` – Konfiguracja Hermesa dla Wariantu 1.
 - `config.variant2-dual-model.yaml` – Konfiguracja Hermesa dla Wariantu 2.
-- `model_settings.json` / `model_settings.variant1-single-model.json` – Ustawienia modeli oMLX dla Wariantu 1.
-- `model_settings.variant2-dual-model.json` – Ustawienia modeli oMLX dla Wariantu 2 (`Qwen 27B` jako `pinned`).
-- `model_profiles.json` – Profile wykonawcze `work`, `turbo`, `setup` z pełnym oknem 256k.
-- `settings.json` – Globalne parametry serwera oMLX.
-- `switch-variant.sh` – Skrypt przełączania wariantów.
+- `model_settings.json` / `model_settings.variant1-single-model.json` – Ustawienia modeli oMLX dla Wariantu 1 (`1M` dla `Qwen4-35B-A3B-oQ8e-mtp`, `512k` dla `Nanbeige4.3`, `256k` dla pozostałych).
+- `model_settings.variant2-dual-model.json` – Ustawienia modeli oMLX dla Wariantu 2 (`Qwen 27B Splash` jako `pinned`).
+- `model_profiles.json` – Profile wykonawcze `work`, `turbo`, `setup` (schemat `version: 2`, bez sztywnego limitu głębokości MTP).
+- `settings.json` – Globalne parametry serwera oMLX (`0.8.5`, limit `186 GB`).
+- `switch-variant.sh` – Skrypt przełączania wariantów (z zachowaniem lokalnych kluczy API).
