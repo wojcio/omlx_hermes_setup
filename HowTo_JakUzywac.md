@@ -1,6 +1,6 @@
 # Przewodnik Użytkownika: Jak i Do Czego Używać Hermesa z Modelami oMLX
 
-Praktyczna instrukcja obsługi agenta **Hermes** współpracującego z lokalnym serwerem **oMLX** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę z najważniejszych komend CLI oraz dobór optymalnych modeli z bazy **32 skonfigurowanych modeli** w Hermesie (**34 modeli** w oMLX) pod kątem konkretnych ról zawodowych i codziennych scenariuszy użycia.
+Praktyczna instrukcja obsługi agenta **Hermes** współpracującego z lokalnym serwerem **oMLX** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę z najważniejszych komend CLI oraz dobór optymalnych modeli z bazy **34 skonfigurowanych modeli** w Hermesie (**36 modeli** w oMLX) pod kątem konkretnych ról zawodowych i codziennych scenariuszy użycia.
 
 ---
 
@@ -77,7 +77,7 @@ Narzędzie bada historię użycia modeli w logach oMLX oraz bazie Hermesa, propo
 
 ## 2. Dobór Modeli pod Kątem Ról (Use Cases)
 
-Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **32 dostępnych modeli w Hermesie (34 w oMLX)**.
+Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **34 dostępnych modeli w Hermesie (36 w oMLX)**.
 
 ```mermaid
 flowchart TD
@@ -87,9 +87,9 @@ flowchart TD
     Roles --> UI["🎨 UI Designer<br/>UI-Venus-1.5-30B / Qwen4-35B-A3B (VLM) / Inkling-2-Mini / Gemma-4-31B"]
     Roles --> Web["🌐 Web Developer<br/>🏆 Qwen4-35B-A3B (1M VLM) / Coder390-27B / Inkling-2-Mini (DFlash2/Splash)"]
     Roles --> Ops["⚙️ DevOps / SysAdmin<br/>🏆 Qwen4-35B-A3B (1M logów!) / Inkling-2-Mini (DFlash2) / flint-oQ8e / Nanbeige4.3 (512k)"]
-    Roles --> Sec["🛡️ Security Manager<br/>Ornith-35B-Abliterated / Qwen-27B-SPLASH (1.7.5) / Inkling-Small"]
+    Roles --> Sec["🛡️ Security Manager<br/>🔓 Qwen4-Uncensored-oQ4e (1M, 178 tok/s) / Ornith-35B / Qwen-27B-SPLASH (1.7.7)"]
     Roles --> User["🧑‍💼 Zwykły Użytkownik<br/>🏆 Qwen4-35B-A3B (1M) / Inkling-2-Mini (DFlash2/Splash) / Flash-oQ5e / Gemma-4-12B (Audio)"]
-    Roles --> Office["🗂️ Sekretarka Biura<br/>olmOCR-2-7B / Unlimited-OCR / Gemma-4-12B (Audio) / Qwen4-35B-A3B (1M)"]
+    Roles --> Office["🗂️ Sekretarka Biura<br/>granite-docling-v2-2b / olmOCR-2-7B / Unlimited-OCR / Gemma-4-12B (Audio) / Qwen4 (1M)"]
 ```
 
 ---
@@ -180,7 +180,8 @@ Specjaliści ds. bezpieczeństwa często napotykają problem w komercyjnych mode
 
 | Zastosowanie | Rekomendowany Model | Dlaczego ten model? |
 | :--- | :--- | :--- |
-| **Scenariusze Red-Team, analiza exploitów i malware (bez cenzury)** | **`Ornith-1.5-35B-A3B-Abliterated-MLX-BF16`** | Pełna precyzja **BF16** (~64.6 GB RAM) z usuniętymi wektorami odmów (*Abliterated*). Bardzo szybki (**52.0 tok/s**, PASS w 70.9s w OpenCode!). Nie prawi morałów – rzeczowo analizuje złośliwy kod, uprawnienia i scenariusze penetracyjne. |
+| **🏆 Red-Team, analiza exploitów i malware (1M, Uncensored + DFlash2)** | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | **Nowy lider Red-Team i absolutny rekordzista prędkości (`178.4 tok/s` szczyt / `105.8` śr.!)** — zajmuje tylko **`34.0 GB` RAM**, ma pełne okno **`1M` tokenów** + VLM i zdał **3/3 PASS** (`bugfix_fs` w `19.9s`). |
+| **Scenariusze Red-Team w bezstratnej precyzji BF16** | **`Ornith-1.5-35B-A3B-Abliterated-MLX-BF16`** | Pełna precyzja **BF16** (~64.6 GB RAM) z usuniętymi wektorami odmów (*Abliterated*, **52.0 tok/s**, PASS w 70.9s w OpenCode). |
 | **Audyt architektury bezpieczeństwa, modelowanie zagrożeń (STRIDE)** | **`Inkling-Small-mxfp4`** | 256 ekspertów MoE VLM (~130.6 GB RAM, **40.2 tok/s**). Dokładnie bada zależności, architekturę sieciową, uprawnienia RBAC i przepływy danych pod kątem podatności logicznych. |
 | **Błyskawiczne zapytania o polityki i reguły (Splash Engine)** | **`Qwen3.8-27B-Uncensored-MLX-SPLASH`** | Silnik **Splash `1.7.5-m1`** osiągający **`80.5 tok/s` śr.** (szczyt **`118.0 tok/s`**, **3/3 PASS**). Bezkompromisowa szybkość przy przeglądaniu reguł firewalla, polityk IAM i logów SIEM bez cenzury. |
 | **Audyt bezpieczeństwa kodu (SAST), testy CTF** | **`Qwen3.8-27B-Coder390-EfficientThink-Opus5.5-GPT6Astra-Grok4.7-DSV4Pro-K3-SFT-RLOO-MTP-DFlash2`** | Topowy model kodujący BF16 (~30.6 GB RAM). Błyskawicznie wykrywa luki OWASP Top 10 w kodzie i proponuje bezpieczne łatki. |
@@ -218,6 +219,7 @@ W pracy biurowej kluczowe są: **bezbłędne odczytywanie tekstu z trudnych skan
 
 | Zastosowanie | Rekomendowany Model | Dlaczego ten model? |
 | :--- | :--- | :--- |
+| **Konwersja dokumentów do DocLang (tabele, wzory, układ strony — 2.85 GB)** | **`granite-docling-v2-2b-mlx`** | Oficjalny 8-bitowy port MLX od IBM (**`2.85 GB` RAM**, `128k` kontekstu, `49.9 tok/s`). Konwertuje strony PDF/obrazy na bogaty format strukturalny (tekst, tabele, wzory, opisy rycin). |
 | **Odczyt skomplikowanych PDF-ów, umów, tabel i wielokolumnowych pism** | **`olmOCR-2-7B-1025-8bit`** | Wyspecjalizowany model VLM od AllenAI ściśle do konwersji trudnych dokumentów PDF i skanów na czysty tekst i tabele Markdown (niska temperatura `0.2` zapobiega zmyślaniu danych). |
 | **Odczyt faktur, paragonów, etykiet kurierskich w wysokiej rozdzielczości** | **`Unlimited-OCR-8bit`** | Model OCR bez limitu rozdzielczości obrazu (tiling 2D). Odczyta nawet drobny druk na sfotografowanej fakturze czy tabeli kosztorysowej. |
 | **Transkrypcja nagrań ze spotkań, notatek głosowych i dyktafonu** | **`gemma-4-12B-it-oQ8e-mtp`** | Multimodalny model Any-to-Any (~13.0 GB RAM, **51.4–68.4 tok/s**) z natywnym modułem **Audio**. Przetwarza nagrania dźwiękowe bezpośrednio na protokoły i zwięzłe podsumowania. |
@@ -234,13 +236,14 @@ hermes -m gemma-4-12B-it-oQ8e-mtp -z "Przeanalizuj plik nagrania ./spotkanie_zar
 
 ---
 
-## 3. Wielka Ściąga: Katalog Wszystkich 32 Modeli w Hermesie (34 w oMLX)
+## 3. Wielka Ściąga: Katalog Wszystkich 34 Modeli w Hermesie (36 w oMLX)
 
-Poniższa tabela pozwala szybko porównać wszystkie **32 modele** w Hermesie pod kątem ich rozmiaru w pamięci RAM, okna kontekstu oraz głównego przeznaczenia:
+Poniższa tabela pozwala szybko porównać wszystkie **34 modele** w Hermesie pod kątem ich rozmiaru w pamięci RAM, okna kontekstu oraz głównego przeznaczenia:
 
 | # | Nazwa Modelu (`hermes -m ...`) | Kategoria | Okno | Rozmiar RAM | Vision (VLM) | Kiedy wybierać? |
 | :-: | :--- | :--- | :---: | :---: | :---: | :--- |
-| 0 | **`Qwen4-35B-A3B-oQ8e-mtp`** | 🏆 **LIDER / 1M Lokalnie** | **1M** | ~57.9 GB | **Tak** | **Nowy lider konfiguracji!** 8-bit `oQ8e` MoE (256 eksp., 3B akt.), **4/4 PASS** (`--stages all`), **`103.4 tok/s` śr. / `147.8` szczyt**, pełne okno **1M** mieści się w `~70 GB` RAM (tylko 10/40 warstw KVCache + 8-bit KV)! |
+| 0 | **`Qwen4-35B-A3B-oQ8e-mtp`** | 🏆 **LIDER / 1M Lokalnie** | **1M** | ~57.2 GB | **Tak** | **Nowy lider konfiguracji!** 8-bit `oQ8e` MoE (256 eksp., 3B akt.) + **`DFlash2`**, **4/4 PASS** (`401.4s`, `2.83 tok/cykl`, `bugfix_fs` `25.5s`; szczyt **`153.9 tok/s`**), pełne okno **1M** w `~70 GB` RAM! |
+| 0a | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | 🔓 **Rekord `178 tok/s` / 1M** | **1M** | **~34.0 GB** | **Tak** | **Odcenzurowany Qwen 4 4-bit + `DFlash2`!** **3/3 PASS** (`141.2s`, `bugfix_fs` **`19.9s`**!), śr. **`105.8 tok/s`**, szczyt **`178.4 tok/s`**! Idealny do Security/Red-Team i ultraszybkich zadań. |
 | 1 | **`Qwen3.8-Flash-Next-oQ5e-mtp`** | ⭐ Domyślny / Szybki VLM | 256k | ~119.9 GB | **Tak** | **Domyślny model startowy.** Znakomity balans jakości (`oQ5e` iMatrix), **100 ścieżek Affine `hc_fused`**, `activation_fp16_enabled` oraz **Lightning MTP (67.5–97 tok/s)**. |
 | 2 | **`Qwen3.8-Flash-Next-oQ6e-mtp`** | 🎯 Wyższa Precyzja 6-bit VLM | 256k | ~141.1 GB | **Tak** | Gdy zależy Ci na wyższej, 6-bitowej precyzji wag `Qwen3.8-Flash-Next` z Lightning MTP (**60.6–64.2 tok/s**, TTFT 0.58s). |
 | 3 | **`Qwen3.8-Flash-Next-MTPLX-Optimized-Speed`** | ⚡ Ultra-Fast Agent | 256k | ~120.8 GB | **Tak** | Gdy liczy się wysoka prędkość (**~73.5 tok/s**, Fused GDN Decode + 128 shardów N-gram) w sesjach agentowych z wizją. |
@@ -269,6 +272,7 @@ Poniższa tabela pozwala szybko porównać wszystkie **32 modele** w Hermesie po
 | 19 | **`UI-Venus-1.5-30B-A3B-qx86-hi-mlx`** | 🎨 UI / UX Vision | 256k | ~30 GB | **Tak** | Analiza interfejsów użytkownika, makiet, design-to-code i elementów graficznych (**54.7 tok/s**). |
 | 20 | **`olmOCR-2-7B-1025-8bit`** | 📄 Dokumenty OCR | 128k | ~8.8 GB | **Tak** | Konwersja skanów PDF, pism, tabel i układów wielokolumnowych na tekst. |
 | 21 | **`Unlimited-OCR-8bit`** | 🧾 Faktury Hi-Res OCR | 32k | ~3.7 GB | **Tak** | Odczyt faktur, paragonów i obrazów o dowolnie dużej rozdzielczości (tiling 2D). |
+| 21a | **`granite-docling-v2-2b-mlx`** | 📄 IBM Docling v2 OCR | 128k | **~2.85 GB** | **Tak** | Ultralekki 8-bitowy port MLX IBM (`49.9 tok/s`): konwersja PDF/skanów do DocLang (tabele, wzory, layout). |
 | 22 | **`Qwen3.5-122B-A10B-MLX-9bit`** *(`[HDD]`)* | 🗄️ Archiwum HDD (MoE 122B) | 256k | ~128 GB | Nie | Zarchiwizowany na zewnętrznym dysku USB-C `/Volumes/Seagate_Expansion_Drive/LLM` (zastąpiony przez serię `Qwen3.8-Flash-Next`). |
 | 23 | **`Qwen3-Coder-Next-MLX-9bit`** *(`[HDD]`)* | 🗄️ Archiwum HDD (Coder 9-bit) | 256k | ~83 GB | Nie | Zarchiwizowany na zewnętrznym dysku USB-C `/Volumes/Seagate_Expansion_Drive/LLM`. |
 | 24 | **`Qwen3-235B-A22B-MLX-4bit`** *(`[HDD]`)* | 🗄️ Archiwum HDD (Kolos 235B) | 40k | ~116 GB | Nie | Zarchiwizowany na zewnętrznym dysku USB-C `/Volumes/Seagate_Expansion_Drive/LLM`. |

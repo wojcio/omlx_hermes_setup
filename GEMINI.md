@@ -10,13 +10,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **32 modeli w Hermesie (34 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **34 modeli w Hermesie (36 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 32 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen3.5-122B-A10B-MLX-9bit`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.5-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 34 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.7-m1.1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -39,6 +39,11 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **oMLX `0.8.6rc1` (build `4147`), Splash `1.7.7-m1.1`, `DFlash2` dla `Qwen4` (`178.4 tok/s` szczyt!), oraz wdrożenie `Qwen4-35B-A3B-Uncensored-oQ4e-mtp`, `granite-docling-v2-2b-mlx` i `Looped-Qwen4` (`34` modele w Hermesie / `36` w oMLX i OpenCode, 7 Grudnia 2026):**
+  * **oMLX `0.8.6rc1` & `Splash 1.7.7-m1.1`:** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.7.7-m1.1`** (wsparcie Qwen4 1M + `DFlash2` + `--loop-adapter`, zachowanie stanu na końcu odpowiedzi, fix `#128`), zsynchronizowano 5 nowych kluczy w [`settings.json`](settings.json) (`huggingface.token`, `tls.*`) i usunięto wycofany klucz `qwen4_gdn_decode_wide_proj` z `model_settings*.json` (`89` pól, `SETTINGS_VERSION = 3`).
+  * **Drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (`0.79 GB`) na `Qwen4-35B-A3B-oQ8e-mtp` (`bench_results/20261207_215632`, `--stages all`):** **4/4 PASS** w **`401.4s`** *(szybciej niż `406.1s` w `0.8.5`)*, **`2.83 tok/cykl`** *(vs `2.51`)*, `repo` `35.9s` (`-26%`), `refactor_tree` `41.8s` (`116.1 tok/s`), `bugfix_fs` **`25.5s`** (`>2×` szybciej!), `bugfix_dpll` `292.1s` (`91.5 tok/s` @44.3k), śr. `99.0` / szczyt `138.7 tok/s`, `57.2 GB` RAM.
+  * **Nowy rekordzista prędkości — `dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp` (`34.0 GB` RAM, `1M`, `DFlash2`, `bench_results/20261207_220635`):** *(wybrany jako otwarty zamiennik gated `orcarouter` HTTP 403)* **3/3 PASS** (`repo,refactor_tree,bugfix_fs`) w **`141.2s`** (`bugfix_fs` **`19.9s`**!), śr. **`105.8 tok/s`** (`128.1` w `refactor_tree`, `3.60 tok/cykl`), **nowy absolutny rekord maszyny `178.4 tok/s`**!
+  * **Nowy lekki OCR VLM & Adapter:** Pobrano oficjalny port MLX **`ibm-granite/granite-docling-v2-2b-mlx`** (`3.21 GB`, **`2.85 GB` RAM** na `VLMBatchedEngine`, `49.9 tok/s`, `128k` kontekstu) oraz **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, adapter `mlx/default_t3` pod `Splash 1.7.7-m1.1`). Zaktualizowano `model_settings*.json`, `config*.yaml`, `opencode.json*` i wszystkie `.md`.
 - **Dodanie raportu case study [`Qwen4.md`](Qwen4.md) („Qwen4 na oMLX”) i aktualizacja odnośników w dokumentacji (5 Grudnia 2026):**
   * Utworzono dedykowany raport [`Qwen4.md`](Qwen4.md) (w obu repozytoriach: `omlx_hermes_config` i `opencode_omlx`) dokumentujący architekturę `Qwen4-35B-A3B-oQ8e-mtp` z lokalnym oknem `1M` (`~70 GB` RAM łącznie), wyniki `omlx_bench.sh --stages all` (`4/4 PASS`, `103.4` śr. / `147.8` szczyt) oraz zweryfikowany pilotaż 100% offline OpenCode `v2.4.5` (`plan: Qwen3.8-Flash-Next-oQ6e-mtp` → automatyczny swap LRU `16.4s` → `build: Qwen4-35B-A3B-oQ8e-mtp`, szczyt **`153.9 tok/s`**, `100%` ukrytych testów `refactor_tree` PASS, `0` błędów `HTTP 507`, `0` swapów z agenta `title`). Podlinkowano [`Qwen4.md`](Qwen4.md) z [`README.md`](README.md), [`konfiguracja-modeli.md`](konfiguracja-modeli.md) i [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
 - **Aktualizacja dokumentacji Markdown i wskazanie `Qwen4-35B-A3B-oQ8e-mtp` jako lidera z lokalnym oknem 1M (5 Grudnia 2026):**

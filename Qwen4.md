@@ -143,3 +143,17 @@ Przeprowadzono pełny, izolowany test end-to-end na zadaniu `24_tree_abstraction
 - **Obie flagi `is_pinned: false` są warunkiem bezbłędnego swapu LRU:** gdyby którykolwiek z pary `oQ6e` / `Qwen4` był przypięty w oMLX, próba załadowania drugiego przekroczyłaby limit `186 GB` (`HTTP 507`).
 - **Nie przypisuj osobnego modelu do `explore`/`general` w trybie 100% lokalnym:** pozostawienie `model: None` zapewnia dziedziczenie modelu aktywnego agenta i eliminuje „ping-pong” pamięciowy w środku fazy.
 - **Kontrakt planu ma kluczowe znaczenie dla 3B aktywnych parametrów:** zwięzły inline `"system"` w `agents.plan` (ścieżki, sygnatury, niezmienniki, *Non-Goals*, komendy testów) gwarantuje, że `Qwen4-35B-A3B` dowozi 100% testów w pierwszym przebiegu.
+
+---
+
+## 7. Aktualizacja `oMLX 0.8.6rc1` + `DFlash2` (`RadixArk/Qwen4-35B-A3B-Dflash2`) & `Qwen4-Uncensored-oQ4e-mtp` (7 Grudnia 2026)
+
+Po aktualizacji do **`oMLX 0.8.6rc1`** (build `4147`, `#6059`) i **`Splash 1.7.7-m1.1`** pobrano oficjalny drafter **`RadixArk/Qwen4-35B-A3B-Dflash2`** (`0.79 GB`, `block=4`, `layers=[19, 23, 27, 31, 35]`) oraz przetestowano go na obu modelach Qwen 4:
+
+| Model (`oMLX 0.8.6rc1` + `DFlash2`) | RAM | Wynik | Czas łączny | `repo` | `refactor_tree` | `bugfix_fs` | `bugfix_dpll` | Śr. / Szczyt `tok/s` | `tok/cykl` |
+| :--- | ---: | :---: | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Qwen4-35B-A3B-oQ8e-mtp`** (`DFlash2`) | `57.2 GB` | **4/4 PASS** | **`401.4s`** | **PASS** `35.9s`<br>`77.9 tok/s` | **PASS** `41.8s`<br>`116.1 tok/s` | **PASS** **`25.5s`**<br>`102.3 tok/s` | **PASS** `292.1s`<br>`91.5 tok/s` @44.3k | `99.0` / **`138.7`** | **`2.83`** *(vs `2.51` MTP)* |
+| **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** (`DFlash2`) | **`34.0 GB`** | **3/3 PASS** | **`141.2s`** | **PASS** `57.8s`<br>`76.4 tok/s` | **PASS** `49.9s`<br>**`128.1 tok/s`** | **PASS** **`19.9s`**<br>`101.6 tok/s` | — | **`105.8`** / **`178.4`** | **`2.88`** *(`3.60` w `refactor_tree`)* |
+
+- **Wniosek dla `oQ8e` vs `oQ4e` na M2 Ultra:** Na 8-bitowym `oQ8e` `DFlash2` (`block=4`) podnosi `tok/cykl` (`2.51 → 2.83`) i przyspiesza szczególnie etapy z dużą liczbą edycji kodu (`repo` `-26%`, `bugfix_fs` ponad `2×` szybciej: `53.2s → 25.5s`), skracając cały przebieg `4/4` do **`401.4s`**. Natomiast na 4-bitowym **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** (`34.0 GB` RAM, mniejsze obciążenie przepustowości pamięci) `DFlash2` wykręcił **nowy absolutny rekord prędkości maszyny: `178.4 tok/s`**!
+- Dodatkowo pobrano adapter **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, `mlx/default_t3` pod `Splash 1.7.7-m1.1 --loop-adapter`).

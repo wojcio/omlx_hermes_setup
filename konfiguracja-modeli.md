@@ -8,9 +8,10 @@ Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla m
 
 > **Wspólne parametry dla wszystkich modeli:** `min_p: 0.01` oraz `presence_penalty: 0.00` (ochrona struktur JSON/XML przed ucieczką tokenów).
 
-| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.5 & Przeznaczenie |
+| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.6rc1 & Przeznaczenie |
 | :-: | :--- | :---: | :---: | :--- |
-| 0 | [**Qwen4-35B-A3B-oQ8e-mtp**](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)<br>*(🏆 Qwen 4 MoE VL · 35B/A3B · 8-bit · 1M)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | 40 warstw (10 KVCache = ~10–12 GiB @1M z 8-bit KV), 256 eksp. (top-8 = 3B akt.), `oQ8e` iMatrix (**`57.9 GB` RAM** z pełną tablicą N-gram 23 GB), `trust_remote_code`, `activation_fp16_enabled`, Lightning MTP (`75.4%`, do `5.57 tok/cykl`), **4/4 PASS** (`--stages all`), śr. **`103.4 tok/s`** (szczyt **`147.8 tok/s`**, `100.8` @47k) |
+| 0 | [**Qwen4-35B-A3B-oQ8e-mtp**](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)<br>*(🏆 Qwen 4 MoE VL · 35B/A3B · 8-bit · 1M · DFlash2)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | 40 warstw (10 KVCache = ~10–12 GiB @1M z 8-bit KV), 256 eksp. (top-8 = 3B akt.), `oQ8e` iMatrix (**`57.2–57.9 GB` RAM** z pełną tablicą N-gram 23 GB), `trust_remote_code`, `activation_fp16_enabled`, **`RadixArk/Qwen4-35B-A3B-Dflash2`** (**4/4 PASS** w **`401.4s`**, `2.83 tok/cykl`, `bugfix_fs` `25.5s`; z MTP śr. `103.4` / szczyt `153.9 tok/s` w E2E) |
+| 0a | [**Qwen4-35B-A3B-Uncensored-oQ4e-mtp**](https://huggingface.co/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp)<br>*(🔓 Qwen 4 MoE VL · Uncensored · 4-bit · 1M · DFlash2)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | Odcenzurowany Qwen 4 35B-A3B VLM w 4-bit `oQ4e` (**`34.0 GB` RAM**, ~`46 GB` przy pełnym 1M!), `trust_remote_code`, `activation_fp16_enabled`, **`DFlash2`** (`72.5% / 2.88`, `3.60` w `refactor_tree`), **3/3 PASS** w `141.2s` (`bugfix_fs` **`19.9s`**!), śr. **`105.8 tok/s`**, nowy rekord szczytowy **`178.4 tok/s`**! |
 | 1 | [**Qwen3.8-Flash-Next-oQ5e-mtp**](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp)<br>*(Domyślny · Qwen 4 Exp VL)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Format oQ5e iMatrix (typ `vlm`, ~119.9 GB), `activation_fp16_enabled` (2471 tensorów), `attn_fused`, 100 ścieżek Affine `hc_fused`, Lightning MTP (**67.5–97 tok/s**) |
 | 2 | [**Qwen3.8-Flash-Next-oQ6e-mtp**](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)<br>*(Qwen 4 Exp VL · 6-bit)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wyższa precyzja oQ6e iMatrix (typ `vlm`, ~141.1 GB), `activation_fp16_enabled`, `attn_fused`, Affine `hc_fused`, Lightning MTP (**60.6–63.9 tok/s**, TTFT 0.58s) |
 | 3 | [**Qwen3.8-Flash-Next-MTPLX-Optimized-Speed**](https://huggingface.co/Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed)<br>*(Qwen 4 Exp VL)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | 512 eksp. (top-10), 128 shardów N-gram, `activation_fp16_enabled`, `qwen4_gdn_decode_wide_proj` (Fused GDN/HC FP16), KV 8-bit, **~73.5 tok/s** (~120.8 GB) |
@@ -39,6 +40,7 @@ Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla m
 | 19 | [**UI-Venus-1.5-30B-A3B-qx86-hi-mlx**](https://huggingface.co/nightmedia/UI-Venus-1.5-30B-A3B-qx86-hi-mlx)<br>*(Qwen 3 VL MoE)* | **256k** / **16k**<br>*(Dense)* | `0.7` / `0.80` / `20` / `1.00` | Model multimodalny Vision / UI, typ `vlm`, TurboQuant KV 8-bit (`skip_last`) (~30 GB) |
 | 20 | [**olmOCR-2-7B-1025-8bit**](https://huggingface.co/mlx-community/olmOCR-2-7B-1025-8bit)<br>*(Qwen 2.5 VL)* | **128k** / **8k**<br>*(Dense)* | `0.2` / `0.90` / `20` / `1.05` | Model VLM do zaawansowanego OCR dokumentów PDF, tabel, wzorów i układów wielokolumnowych (~8.8 GB) |
 | 21 | [**Unlimited-OCR-8bit**](https://huggingface.co/mlx-community/Unlimited-OCR-8bit)<br>*(UnlimitedOCR MoE)* | **32k** / **8k**<br>*(SW: 128)* | `0.2` / `0.90` / `20` / `1.05` | Model VLM OCR bez limitu rozdzielczości obrazu (downsampling/tiling 2D), odczyt faktur i etykiet (`trust_remote_code`, ~3.7 GB) |
+| 21a | [**granite-docling-v2-2b-mlx**](https://huggingface.co/ibm-granite/granite-docling-v2-2b-mlx)<br>*(IBM Granite Docling v2 · 8-bit MLX)* | **128k** / **8k**<br>*(Dense)* | `0.0` / `1.00` / `0` / `1.00` | Oficjalny 8-bitowy port MLX IBM do konwersji dokumentów PDF/obrazów na DocLang (tekst, tabele, wzory, układ), `VLMBatchedEngine`, **`2.85 GB` RAM**, `49.9 tok/s` |
 | 22 | [**[HDD] Qwen3.5-122B-A10B-MLX-9bit**](https://huggingface.co/inferencerlabs/Qwen3.5-122B-A10B-MLX-9bit)<br>*(Qwen 3.5 MoE · Archiwum HDD)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | TurboQuant KV 8-bit (`skip_last`), Fused MoE Gate/Up, parser `qwen_3_5`, podlinkowany na `/Volumes/Seagate_Expansion_Drive/LLM` (~128 GB) |
 | 23 | [**[HDD] Qwen3-Coder-Next-MLX-9bit**](https://huggingface.co/inferencerlabs/Qwen3-Coder-Next-MLX-9bit)<br>*(Qwen 3 Next Coder · Archiwum HDD)* | **256k** / **32k**<br>*(Dense)* | `0.6` / `0.95` / `40` / `1.05` | RoPE theta 5M, TurboQuant KV 8-bit (`skip_last`), Fused MoE Gate/Up, podlinkowany na `/Volumes/Seagate_Expansion_Drive/LLM` (~83 GB) |
 | 24 | [**[HDD] Qwen3-235B-A22B-MLX-4bit**](https://huggingface.co/Qwen/Qwen3-235B-A22B-MLX-4bit)<br>*(Qwen 3 MoE · Archiwum HDD)* | **40k** / **8k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Natywne okno bazowe 40 960 tokenów, TurboQuant KV 8-bit (`skip_last`), podlinkowany na `/Volumes/Seagate_Expansion_Drive/LLM` (~116 GB) |
@@ -53,7 +55,8 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 
 | # | Identyfikator w oMLX / Hermes (`-m`) | Repozytorium Hugging Face | Format / Rozmiar |
 | :-: | :--- | :--- | :--- |
-| 0 | `Qwen4-35B-A3B-oQ8e-mtp` | [mlx-community/Qwen4-35B-A3B-oQ8e-mtp](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp) | MLX oQ8e Qwen 4 35B-A3B VLM MTP (~57.9 GB RAM) |
+| 0 | `Qwen4-35B-A3B-oQ8e-mtp` | [mlx-community/Qwen4-35B-A3B-oQ8e-mtp](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp) | MLX oQ8e Qwen 4 35B-A3B VLM + DFlash2 (~57.2 GB RAM) |
+| 0a | `Qwen4-35B-A3B-Uncensored-oQ4e-mtp` | [dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp](https://huggingface.co/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp) | MLX oQ4e Qwen 4 Uncensored VLM + DFlash2 (~34.0 GB RAM) |
 | 1 | `Qwen3.8-Flash-Next-oQ5e-mtp` | [GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp) | MLX oQ5e iMatrix MTP (~119.9 GB) |
 | 2 | `Qwen3.8-Flash-Next-oQ6e-mtp` | [Jundot/Qwen3.8-Flash-Next-oQ6e-mtp](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp) | MLX oQ6e iMatrix MTP (~141.1 GB) |
 | 3 | `Qwen3.8-Flash-Next-MTPLX-Optimized-Speed` | [Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed](https://huggingface.co/Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed) | MLX MTPLX Speed (~120.8 GB) |
@@ -82,12 +85,15 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 | 19 | `UI-Venus-1.5-30B-A3B-qx86-hi-mlx` | [nightmedia/UI-Venus-1.5-30B-A3B-qx86-hi-mlx](https://huggingface.co/nightmedia/UI-Venus-1.5-30B-A3B-qx86-hi-mlx) | MLX qx86 Vision (~30 GB) |
 | 20 | `olmOCR-2-7B-1025-8bit` | [mlx-community/olmOCR-2-7B-1025-8bit](https://huggingface.co/mlx-community/olmOCR-2-7B-1025-8bit) | MLX 8-bit VLM (~8.8 GB) |
 | 21 | `Unlimited-OCR-8bit` | [mlx-community/Unlimited-OCR-8bit](https://huggingface.co/mlx-community/Unlimited-OCR-8bit) | MLX 8-bit MoE VLM (~3.7 GB) |
+| 21a | `granite-docling-v2-2b-mlx` | [ibm-granite/granite-docling-v2-2b-mlx](https://huggingface.co/ibm-granite/granite-docling-v2-2b-mlx) | MLX 8-bit IBM Docling VLM (~2.85 GB RAM) |
 | 22 | `Qwen3.5-122B-A10B-MLX-9bit` *(`[HDD]`)* | [inferencerlabs/Qwen3.5-122B-A10B-MLX-9bit](https://huggingface.co/inferencerlabs/Qwen3.5-122B-A10B-MLX-9bit) | MLX 9-bit MoE (~128 GB · USB-C HDD) |
 | 23 | `Qwen3-Coder-Next-MLX-9bit` *(`[HDD]`)* | [inferencerlabs/Qwen3-Coder-Next-MLX-9bit](https://huggingface.co/inferencerlabs/Qwen3-Coder-Next-MLX-9bit) | MLX 9-bit MoE (~83 GB · USB-C HDD) |
 | 24 | `Qwen3-235B-A22B-MLX-4bit` *(`[HDD]`)* | [Qwen/Qwen3-235B-A22B-MLX-4bit](https://huggingface.co/Qwen/Qwen3-235B-A22B-MLX-4bit) | MLX 4-bit MoE (~116 GB · USB-C HDD) |
 | 25 | `Qwen3.8-27B-FP16_huzar_v1` *(`[HDD]`)* | [orcarouter/Qwen3.8-27B-FP16_huzar_v1](https://huggingface.co/orcarouter/Qwen3.8-27B-FP16_huzar_v1) | MLX Dense FP16 (~54 GB · USB-C HDD) |
 | 26 | `Qwen3.8-27B-FP16_huzar_v1-SPLASH` *(`[HDD]`)* | [orcarouter/Qwen3.8-27B-FP16_huzar_v1](https://huggingface.co/orcarouter/Qwen3.8-27B-FP16_huzar_v1) | Splash Dense FP16 (~54 GB · USB-C HDD) |
 | *LoRA* | `salakash/Minimalism` *(Adapter)* | [salakash/Minimalism](https://huggingface.co/salakash/Minimalism) | LoRA Adapter (Qwen2.5-0.5B) |
+| *Draft* | `RadixArk/Qwen4-35B-A3B-Dflash2` *(Drafter)* | [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) | BF16 DFlash2 Drafter dla Qwen 4 (`0.79 GB`) |
+| *Loop* | `sliderforthewin/Looped-Qwen4-35B-A3B` *(Adapter)* | [sliderforthewin/Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) | Pure-Recurrence Loop Adapter (`0.35 GB`, Splash `1.7.7+` `--loop-adapter`) |
 
 ---
 
@@ -96,7 +102,7 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 Dostępne są dwa zoptymalizowane warianty konfiguracji:
 
 ### 🏆 Wariant 1: Zero-Swap Dynamic (Domyślny & Rekomendowany: Kompresor = Model Sesji)
-* **Model główny:** Dowolny z **32 modeli w Hermesie (34 w oMLX)** — domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, a jako **nowy lider 1M kontekstu** rekomendowany **`Qwen4-35B-A3B-oQ8e-mtp`** (`1 048 576` tokenów)
+* **Model główny:** Dowolny z **34 modeli w Hermesie (36 w oMLX)** — domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, a jako **nowy lider 1M kontekstu** rekomendowany **`Qwen4-35B-A3B-oQ8e-mtp`** (`1 048 576` tokenów) oraz lekki **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** (`34 GB` RAM, `1M`)
 * **Kompresor (`auxiliary.compression`):** `provider: auto`, `model: ""`
 * **Zasada działania:** Hermes dynamicznie używa do kompresji tego samego modelu, który aktualnie prowadzi konwersację (`Qwen4-35B-A3B-oQ8e-mtp`, `Qwen3.8-Flash-Next`, `GLM-5.3-Flash`, `Hy4-flash`, `ERNIE-5.5-Flash-Preview`, `Inkling-Small`, `Inkling-2-Mini`, `Gemma 4`, `flint-oQ8e` itd.).
 * **Zalety:**
@@ -259,7 +265,9 @@ Od 29 Listopada 2026 skrypt [`./omlx_bench.sh`](omlx_bench.sh) został rozszerzo
 
 | Model | Silnik / Akceleracja | RAM | Wynik | `repo` | `refactor_tree` | `bugfix_fs` | `bugfix_dpll` *(SAT)* | Śr. / Szczyt `tok/s` |
 | :--- | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 🏆 **`Qwen4-35B-A3B-oQ8e-mtp`** *(Lider **1M**)* | `oMLX 0.8.5` + Lightning MTP + FP16 | `57.9 GB` | **4/4 PASS** | **PASS** `48.5s`<br>`76.4 tok/s` | **PASS** `36.7s`<br>**`125.0 tok/s`** | **PASS** `53.2s`<br>**`97.3 tok/s`** | **PASS** `262.1s`<br>**`100.8 tok/s`** @47k | **`103.4`** / **`147.8`** |
+| 🏆 **`Qwen4-35B-A3B-oQ8e-mtp`** *(Lider **1M** · `DFlash2`)* | `oMLX 0.8.6rc1` + `DFlash2` + FP16 | `57.2 GB` | **4/4 PASS** (`401.4s`) | **PASS** `35.9s`<br>`77.9 tok/s` | **PASS** `41.8s`<br>**`116.1 tok/s`** | **PASS** `25.5s`<br>**`102.3 tok/s`** | **PASS** `292.1s`<br>**`91.5 tok/s`** @44.3k | **`99.0`** / **`138.7`**<br>*(`2.83 tok/cykl`)* |
+| 🏆 **`Qwen4-35B-A3B-oQ8e-mtp`** *(baseline `0.8.5` MTP)* | `oMLX 0.8.5` + Lightning MTP + FP16 | `57.9 GB` | **4/4 PASS** (`406.1s`) | **PASS** `48.5s`<br>`76.4 tok/s` | **PASS** `36.7s`<br>**`125.0 tok/s`** | **PASS** `53.2s`<br>**`97.3 tok/s`** | **PASS** `262.1s`<br>**`100.8 tok/s`** @47k | **`103.4`** / **`147.8`** *(E2E **`153.9`**)* |
+| 🔓 **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** *(Rekord `tok/s`, **1M**)* | `oMLX 0.8.6rc1` + `DFlash2` + FP16 | **`34.0 GB`** | **3/3 PASS** (`141.2s`) | **PASS** `57.8s`<br>`76.4 tok/s` | **PASS** `49.9s`<br>**`128.1 tok/s`** | **PASS** **`19.9s`**<br>**`101.6 tok/s`** | *(nie test. w serii)* | **`105.8`** / **`178.4`**<br>*(`2.88` / `3.60`)* |
 | **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** | `Splash 1.7.5-m1` + `DFlash2` | `23.1 GB` | **3/3 PASS** *(3/4 w `all`)* | **PASS** `142.3s`<br>`72.5 tok/s` | **PASS** `61.5s`<br>**`104.0 tok/s`** | **PASS** `238.6s`<br>**`100.0 tok/s`** @70.8k | *`TIMEOUT 240s`* *(w 1.7.3-m1.1)* | **`97.9`** / **`104.0+`** |
 | **`Qwen3.8-27B-Uncensored-MLX-SPLASH`** | `Splash 1.7.4-m1` + `DFlash2` | `27.3 GB` | **3/3 PASS** | **PASS** `210.1s`*<br>`64.5 tok/s` | **PASS** `87.9s`<br>**`88.1 tok/s`** | **PASS** `97.0s`<br>**`83.5 tok/s`** | *(nie test. w serii)* | **`80.5`** / **`118.0`** |
 | **`Inkling-2-Mini-oQ4e-mtp`** *(natywny)* | `oMLX 0.8.5rc2` + natywny `DFlash2` (`#5808`) | **`16.3 GB`** | **3/3 PASS** | **PASS** `134.9s`<br>`54.8 tok/s` | **PASS** `69.4s`<br>**`73.3 tok/s`** | **PASS** `106.1s`<br>**`66.4 tok/s`** | *(nie test. w serii)* | **`64.5`** / **`73.3+`**<br>*(DFlash2 `81.1%` / `5.43`)* |
