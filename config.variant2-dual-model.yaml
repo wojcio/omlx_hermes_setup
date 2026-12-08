@@ -1,8 +1,6 @@
 model:
   default: Qwen3.8-Flash-Next-oQ5e-mtp
   provider: omlx
-  context_window: 262144
-  context_length: 262144
   max_tokens: 32768
   base_url: http://127.0.0.1:8000/v1
 providers:

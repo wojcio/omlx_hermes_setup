@@ -39,6 +39,9 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Naprawa realnego okna `1M` / `512k` w runtime Hermesa (`config*.yaml`, 8 Grudnia 2026):**
+  * Wykryto, że globalne `model.context_window: 262144` / `model.context_length: 262144` w `config*.yaml` miało wyższy priorytet w `agent.model_metadata.get_model_context_length()` niż wpisy per-model pod `providers.omlx.models`, przycinając wszystkie 3 modele `Qwen4` (`1M`) oraz `Nanbeige4.3` (`512k`) do `262 144`.
+  * Usunięto globalne `context_window` / `context_length` z sekcji `model:` we wszystkich 3 plikach `config*.yaml`, zsynchronizowano `./switch-variant.sh 1` i zweryfikowano **35/35 modeli (`mismatches=0`)** bezpośrednio przez `get_model_context_length()`: 3× `Qwen4` → **`1 048 576` (1M)**, `Nanbeige4.3` → **`524 288` (512k)**, 26× `256k`, 2× `131k`, 1× `128k`, 1× `40k`, 1× `32k`.
 - **Wdrożenie i benchmark `orcarouter/Qwen4-35B-A3B-abliterated-MLX` (`43GB` zachowany, `34GB` usunięty po teście; `35` modeli w Hermesie / `37` w oMLX i OpenCode, 8 Grudnia 2026):**
   * Przeniesiono oba warianty (APFS dereferencja symlinków + usunięcie cache HF) do `~/.lmstudio/models/orcarouter/`, przetestowano oba z oknem `1M` i `RadixArk/Qwen4-35B-A3B-Dflash2`:
   * **`Qwen4-35B-A3B-abliterated-MLX-43GB`** (`41.7 GB` RAM, mixed 5/6/8-bit bez warstw 4-bit, `bench_results/20261208_010101`): **3/3 PASS** w najszybszym czasie łącznym **`140.1s`** (tylko `11` tur łącznie!, `repo` `58.4s` / `3` tury, `refactor_tree` **`43.1s`** / `4` tury, `bugfix_fs` `25.0s`), śr. `81.9` / szczyt **`105.6 tok/s`**, `2.37 tok/cykl` — **zachowany w konfiguracji**.
