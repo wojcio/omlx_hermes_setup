@@ -10,13 +10,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **35 modeli w Hermesie (37 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Audio) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **36 modeli w Hermesie (38 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 35 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.7-m1.1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 36 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.8-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -39,6 +39,11 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Aktualizacja do Hermes Agent `v1.0.0` (schemat `v57`), Splash `1.7.8-m1`, OpenCode `v2.4.6` oraz dodanie `mlx-community/kev-9b-8bit` (`36` modeli w Hermesie / `38` w oMLX i OpenCode, 8 Grudnia 2026):**
+  * **Hermes Agent `v1.0.0` („The Olympus Release”) & synchronizacja schematu `v57`:** Zsynchronizowano automatyczną migrację `config*.yaml` z `_config_version: 39` → **`57`** (m.in. `approvals.mode: smart`, `voice.auto_tts: true` zgodnie z decyzją użytkownika, toolset `connections`, brak domyślnego limitu `delegation.max_iterations`, zaktualizowane `curator` i wyczyszczone wycofane klucze `tirith_*`/`docker_image`). Zweryfikowano `hermes doctor` (zielono) oraz **36/36 modeli (`mismatches=0`)** przez `get_model_context_length(..., base_url=...)`.
+  * **Splash `1.7.8-m1` & OpenCode `v2.4.6`:** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.7.8-m1`** (`--strict-thinking`, fix współdzielenia cache Inkling, spill KV na SSD dla VLM, fallback ANE→GPU) oraz `~/.opencode/bin/opencode` do **`v2.4.6`**.
+  * **Nowy model decyzyjny/klasyfikator — `mlx-community/kev-9b-8bit` (`8.99 GB` RAM, `qwen3_5` 8-bit, `256k` kontekstu, `temperature: 0.0`, `enable_thinking: false`):** Pobrano do `~/.lmstudio/models/mlx-community/kev-9b-8bit`, dodano do `model_settings*.json`, `config*.yaml` i `opencode.json*`, przeładowano oMLX (`/admin/api/reload`) i zweryfikowano smoke-testem (ładowanie `3.5s`, dokładna klasyfikacja `REFUND` w `30.3 tok/s`, TTFT `0.28s`, prompt eval `222.9 tok/s`).
+  * *(Zweryfikowano w kodzie `oMLX 0.8.6rc1`: `cohere-transcribe-2.0-8bit` (`cohere_asr_v2`) i `openbmb/MiniCPM5-15B-A2.5B-MLX` (`minicpm5_moe`) nie są jeszcze wspierane przez wbudowane `mlx_audio`/`mlx_lm` — czekają na oMLX `0.8.6`.)*
 - **Rozbudowa watchdoga `omlx-single-model-guard.py` o automatyczne czyszczenie SSD cache `> 7 dni` (8 Grudnia 2026):**
   * Dopisano funkcję `prune_ssd_cache()` (TTL `7 dni` wg `max(mtime, atime)`, uruchamianą raz na `6h` przez stamp `~/.omlx/logs/.ssd-cache-prune-ts`, z ręcznymi flagami `--prune-cache-dry-run` / `--prune-cache-now`), pomijającą pliki tymczasowe i usuwającą nieaktywne katalogi `~/.omlx/cache/splash/*` tylko gdy nie działa `splash-m1`.
   * Pozostawiono `cache.ssd_cache_max_size: "auto"` w [`settings.json`](settings.json) dla wieloprojektowych sesji `Qwen4` 1M; pierwsze uruchomienie odzyskało natychmiast **`307.48 GB`** (`6 325` plików oMLX = `262.97 GB` + `2` stare katalogi Splasha = `44.51 GB`; `~/.omlx/cache` spadło z `530.5 GB` → `200 GB`, wolne SSD: `722 GiB`).
