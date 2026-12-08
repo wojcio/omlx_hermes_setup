@@ -161,5 +161,5 @@ Po aktualizacji do **`oMLX 0.8.6rc1`** (build `4147`, `#6059`) i **`Splash 1.7.7
   - **`oQ8e-mtp` (`57.2 GB` RAM, VLM):** numer 1 jakościowo i pod `bugfix_dpll` (**4/4 PASS** w `401.4s`, `2.83 tok/cykl`, `bugfix_fs` `25.5s`).
   - **`orcarouter 43GB` (`41.7 GB` RAM, mixed 5/6/8-bit, text):** najprecyzyjniejszy i najbardziej zwięzły z modeli bez cenzury (`3/3 PASS` w najszybszym czasie łącznym **`140.1s`**, tylko **`11` tur** łącznie, `refactor_tree` w `43.1s` / 4 tury).
   - **`dsif2012 Uncensored-oQ4e-mtp` (`34.0 GB` RAM, 4-bit, VLM):** absolutny rekord prędkości maszyny (**`178.4 tok/s`** szczyt, `105.8` śr., `bugfix_fs` **`19.9s`**) z zachowaną wizją VLM.
-  - **`orcarouter 34GB` (`33.1 GB` RAM, mixed 4/5/6/8-bit, text):** najlżejszy model Qwen 4 (`3/3 PASS`, `89.3` śr. / **`135.2 tok/s`** szczyt).
+  - **`orcarouter 34GB` (`33.1 GB` RAM, mixed 4/5/6/8-bit, text):** `3/3 PASS` (`145.3s`, `89.3` śr. / `135.2 tok/s` szczyt) — **usunięty 8.12.2026** po teście porównawczym (`+33.8 GB` odzyskane na SSD), ponieważ w tym samym budżecie pamięci jest zdominowany przez szybszy VLM `Uncensored-oQ4e-mtp` (`178.4 tok/s`) oraz precyzyjniejszy `orcarouter 43GB` (`140.1s`, `11` tur).
 - Dodatkowo pobrano adapter **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, `mlx/default_t3` pod `Splash 1.7.7-m1.1 --loop-adapter`).
