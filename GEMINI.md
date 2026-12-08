@@ -20,9 +20,9 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
-3. **Watchdog oMLX (Single-Model Guard):**
-   - W systemie działa usługa `launchd` (`com.hermes.omlx-single-model-guard.plist`) wywołująca skrypt `~/.hermes/scripts/omlx-single-model-guard.py` co 180s.
-   - Watchdog dba o to, by w RAM nie zalegały nieużywane modele. W Wariancie 2 model 27B posiada `is_pinned: true`, co chroni go przed wyładowaniem obok modelu 122B.
+3. **Watchdog oMLX (Single-Model Guard & 7-dniowy SSD Cache TTL Pruner):**
+   - W systemie działa usługa `launchd` (`com.hermes.omlx-single-model-guard.plist`) wywołująca skrypt `~/.hermes/scripts/omlx-single-model-guard.py` (wersjonowany w [`launchd/omlx-single-model-guard.py`](launchd/omlx-single-model-guard.py)) co 180s.
+   - Watchdog dba o to, by w RAM nie zalegały nieużywane modele (w Wariancie 2 model 27B posiada `is_pinned: true`) oraz **co 6 godzin automatycznie usuwa bloki SSD cache (`~/.omlx/cache`) nieużywane przez >7 dni** (wg `max(mtime, atime)`, bezpiecznie pomijając pliki tymczasowe i aktywne katalogi `splash-m1`), przy zachowaniu `cache.ssd_cache_max_size: "auto"` pod 3–4 równoległe projekty `Qwen4 1M`.
 
 4. **Kalibracja Parametrów i Bezpieczeństwo:**
    - Sampling: `presence_penalty: 0.0` (ochrona formatów JSON/XML przed ucieczką tokenów), `repetition_penalty: 1.05` (dla modeli DeepSeek: `1.00`).
@@ -39,6 +39,10 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Rozbudowa watchdoga `omlx-single-model-guard.py` o automatyczne czyszczenie SSD cache `> 7 dni` (8 Grudnia 2026):**
+  * Dopisano funkcję `prune_ssd_cache()` (TTL `7 dni` wg `max(mtime, atime)`, uruchamianą raz na `6h` przez stamp `~/.omlx/logs/.ssd-cache-prune-ts`, z ręcznymi flagami `--prune-cache-dry-run` / `--prune-cache-now`), pomijającą pliki tymczasowe i usuwającą nieaktywne katalogi `~/.omlx/cache/splash/*` tylko gdy nie działa `splash-m1`.
+  * Pozostawiono `cache.ssd_cache_max_size: "auto"` w [`settings.json`](settings.json) dla wieloprojektowych sesji `Qwen4` 1M; pierwsze uruchomienie odzyskało natychmiast **`307.48 GB`** (`6 325` plików oMLX = `262.97 GB` + `2` stare katalogi Splasha = `44.51 GB`; `~/.omlx/cache` spadło z `530.5 GB` → `200 GB`, wolne SSD: `722 GiB`).
+  * Zarchiwizowano wersję skryptu i plistu w [`launchd/omlx-single-model-guard.py`](launchd/omlx-single-model-guard.py) i [`launchd/com.hermes.omlx-single-model-guard.plist`](launchd/com.hermes.omlx-single-model-guard.plist).
 - **Naprawa realnego okna `1M` / `512k` w runtime Hermesa (`config*.yaml`, 8 Grudnia 2026):**
   * Wykryto, że globalne `model.context_window: 262144` / `model.context_length: 262144` w `config*.yaml` miało wyższy priorytet w `agent.model_metadata.get_model_context_length()` niż wpisy per-model pod `providers.omlx.models`, przycinając wszystkie 3 modele `Qwen4` (`1M`) oraz `Nanbeige4.3` (`512k`) do `262 144`.
   * Usunięto globalne `context_window` / `context_length` z sekcji `model:` we wszystkich 3 plikach `config*.yaml`, zsynchronizowano `./switch-variant.sh 1` i zweryfikowano **35/35 modeli (`mismatches=0`)** bezpośrednio przez `get_model_context_length()`: 3× `Qwen4` → **`1 048 576` (1M)**, `Nanbeige4.3` → **`524 288` (512k)**, 26× `256k`, 2× `131k`, 1× `128k`, 1× `40k`, 1× `32k`.
