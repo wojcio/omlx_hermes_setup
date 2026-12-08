@@ -1,6 +1,6 @@
 # Przewodnik Użytkownika: Jak i Do Czego Używać Hermesa z Modelami oMLX
 
-Praktyczna instrukcja obsługi agenta **Hermes** współpracującego z lokalnym serwerem **oMLX** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę z najważniejszych komend CLI oraz dobór optymalnych modeli z bazy **34 skonfigurowanych modeli** w Hermesie (**36 modeli** w oMLX) pod kątem konkretnych ról zawodowych i codziennych scenariuszy użycia.
+Praktyczna instrukcja obsługi agenta **Hermes** współpracującego z lokalnym serwerem **oMLX** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę z najważniejszych komend CLI oraz dobór optymalnych modeli z bazy **36 skonfigurowanych modeli** w Hermesie (**38 modeli** w oMLX) pod kątem konkretnych ról zawodowych i codziennych scenariuszy użycia.
 
 ---
 
@@ -77,7 +77,7 @@ Narzędzie bada historię użycia modeli w logach oMLX oraz bazie Hermesa, propo
 
 ## 2. Dobór Modeli pod Kątem Ról (Use Cases)
 
-Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **34 dostępnych modeli w Hermesie (36 w oMLX)**.
+Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **36 dostępnych modeli w Hermesie (38 w oMLX)**.
 
 ```mermaid
 flowchart TD
@@ -180,7 +180,8 @@ Specjaliści ds. bezpieczeństwa często napotykają problem w komercyjnych mode
 
 | Zastosowanie | Rekomendowany Model | Dlaczego ten model? |
 | :--- | :--- | :--- |
-| **🏆 Red-Team, analiza exploitów i malware (1M, Uncensored + DFlash2)** | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | **Nowy lider Red-Team i absolutny rekordzista prędkości (`178.4 tok/s` szczyt / `105.8` śr.!)** — zajmuje tylko **`34.0 GB` RAM**, ma pełne okno **`1M` tokenów** + VLM i zdał **3/3 PASS** (`bugfix_fs` w `19.9s`). |
+| **🏆 Red-Team, analiza exploitów i malware (najwyższa precyzja 5/6/8-bit, 1M)** | **`Qwen4-35B-A3B-abliterated-MLX-43GB`** | Oryginalny OrcaRouter Qwen 4 Abliterated (zero warstw 4-bit, **`41.7 GB` RAM**, `1M`, `DFlash2`): **3/3 PASS** w **`140.1s`** przy najmniejszej liczbie tur (`11`, `refactor_tree` w `43.1s`, `81.9–105.6 tok/s`). |
+| **Red-Team / Uncensored o rekordowej prędkości (`178.4 tok/s`, VLM, 1M)** | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** / **`abliterated-MLX-34GB`** | `Uncensored-oQ4e` (`34.0 GB` RAM, VLM) bije absolutny rekord prędkości (**`178.4 tok/s`** szczyt / `105.8` śr., `bugfix_fs` `19.9s`), a lekki `orcarouter 34GB` (`33.1 GB`, mixed 4/5/8-bit) robi `89.3–135.2 tok/s` (**3/3 PASS**). |
 | **Scenariusze Red-Team w bezstratnej precyzji BF16** | **`Ornith-1.5-35B-A3B-Abliterated-MLX-BF16`** | Pełna precyzja **BF16** (~64.6 GB RAM) z usuniętymi wektorami odmów (*Abliterated*, **52.0 tok/s**, PASS w 70.9s w OpenCode). |
 | **Audyt architektury bezpieczeństwa, modelowanie zagrożeń (STRIDE)** | **`Inkling-Small-mxfp4`** | 256 ekspertów MoE VLM (~130.6 GB RAM, **40.2 tok/s**). Dokładnie bada zależności, architekturę sieciową, uprawnienia RBAC i przepływy danych pod kątem podatności logicznych. |
 | **Błyskawiczne zapytania o polityki i reguły (Splash Engine)** | **`Qwen3.8-27B-Uncensored-MLX-SPLASH`** | Silnik **Splash `1.7.5-m1`** osiągający **`80.5 tok/s` śr.** (szczyt **`118.0 tok/s`**, **3/3 PASS**). Bezkompromisowa szybkość przy przeglądaniu reguł firewalla, polityk IAM i logów SIEM bez cenzury. |
@@ -236,14 +237,16 @@ hermes -m gemma-4-12B-it-oQ8e-mtp -z "Przeanalizuj plik nagrania ./spotkanie_zar
 
 ---
 
-## 3. Wielka Ściąga: Katalog Wszystkich 34 Modeli w Hermesie (36 w oMLX)
+## 3. Wielka Ściąga: Katalog Wszystkich 36 Modeli w Hermesie (38 w oMLX)
 
-Poniższa tabela pozwala szybko porównać wszystkie **34 modele** w Hermesie pod kątem ich rozmiaru w pamięci RAM, okna kontekstu oraz głównego przeznaczenia:
+Poniższa tabela pozwala szybko porównać wszystkie **36 modeli** w Hermesie pod kątem ich rozmiaru w pamięci RAM, okna kontekstu oraz głównego przeznaczenia:
 
 | # | Nazwa Modelu (`hermes -m ...`) | Kategoria | Okno | Rozmiar RAM | Vision (VLM) | Kiedy wybierać? |
 | :-: | :--- | :--- | :---: | :---: | :---: | :--- |
 | 0 | **`Qwen4-35B-A3B-oQ8e-mtp`** | 🏆 **LIDER / 1M Lokalnie** | **1M** | ~57.2 GB | **Tak** | **Nowy lider konfiguracji!** 8-bit `oQ8e` MoE (256 eksp., 3B akt.) + **`DFlash2`**, **4/4 PASS** (`401.4s`, `2.83 tok/cykl`, `bugfix_fs` `25.5s`; szczyt **`153.9 tok/s`**), pełne okno **1M** w `~70 GB` RAM! |
-| 0a | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | 🔓 **Rekord `178 tok/s` / 1M** | **1M** | **~34.0 GB** | **Tak** | **Odcenzurowany Qwen 4 4-bit + `DFlash2`!** **3/3 PASS** (`141.2s`, `bugfix_fs` **`19.9s`**!), śr. **`105.8 tok/s`**, szczyt **`178.4 tok/s`**! Idealny do Security/Red-Team i ultraszybkich zadań. |
+| 0a | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | 🔓 **Rekord `178 tok/s` / 1M** | **1M** | **~34.0 GB** | **Tak** | **Odcenzurowany Qwen 4 4-bit VLM + `DFlash2`!** **3/3 PASS** (`141.2s`, `bugfix_fs` **`19.9s`**!), śr. **`105.8 tok/s`**, szczyt **`178.4 tok/s`**! |
+| 0b | **`Qwen4-35B-A3B-abliterated-MLX-43GB`** | 🔓 **OrcaRouter 5/6/8-bit / 1M** | **1M** | ~41.7 GB | Nie | **Najwyższa precyzja bez cenzury!** Mixed 5/6/8-bit (zero warstw 4-bit) + `DFlash2`, **3/3 PASS** w **`140.1s`** (tylko `11` tur, `81.9–105.6 tok/s`). |
+| 0c | **`Qwen4-35B-A3B-abliterated-MLX-34GB`** | 🔓 **OrcaRouter 4/5/8-bit / 1M** | **1M** | **~33.1 GB** | Nie | Lekki OrcaRouter Abliterated mixed 4/5/6/8-bit + `DFlash2`, **3/3 PASS** (`145.3s`, `89.3` śr. / **`135.2 tok/s`** szczyt). |
 | 1 | **`Qwen3.8-Flash-Next-oQ5e-mtp`** | ⭐ Domyślny / Szybki VLM | 256k | ~119.9 GB | **Tak** | **Domyślny model startowy.** Znakomity balans jakości (`oQ5e` iMatrix), **100 ścieżek Affine `hc_fused`**, `activation_fp16_enabled` oraz **Lightning MTP (67.5–97 tok/s)**. |
 | 2 | **`Qwen3.8-Flash-Next-oQ6e-mtp`** | 🎯 Wyższa Precyzja 6-bit VLM | 256k | ~141.1 GB | **Tak** | Gdy zależy Ci na wyższej, 6-bitowej precyzji wag `Qwen3.8-Flash-Next` z Lightning MTP (**60.6–64.2 tok/s**, TTFT 0.58s). |
 | 3 | **`Qwen3.8-Flash-Next-MTPLX-Optimized-Speed`** | ⚡ Ultra-Fast Agent | 256k | ~120.8 GB | **Tak** | Gdy liczy się wysoka prędkość (**~73.5 tok/s**, Fused GDN Decode + 128 shardów N-gram) w sesjach agentowych z wizją. |

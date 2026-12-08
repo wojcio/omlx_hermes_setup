@@ -1,6 +1,6 @@
 # oMLX & Hermes Setup
 
-Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.6rc1** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent** z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.7-m1.1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **34 modeli w Hermesie (36 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
+Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.6rc1** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent** z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.7-m1.1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **36 modeli w Hermesie (38 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
 
 ---
 
@@ -26,9 +26,10 @@ W grudniowym wieloetapowym benchmarku [`omlx_bench.sh --stages all`](omlx_bench.
 
 ## 📖 Pełna dokumentacja i Przewodnik Użytkownika
 
-Szczegółowy opis wszystkich **34 modeli w Hermesie (36 w oMLX)** — w tym nowych rodzin:
+Szczegółowy opis wszystkich **36 modeli w Hermesie (38 w oMLX)** — w tym nowych rodzin:
 - **`Qwen4-35B-A3B-oQ8e-mtp`** *(LIDER 1M!)* — oficjalny **Qwen 4 MoE VLM** (35B / 3B akt., 256 eksp. top-8, pełne okno **`1M` tokenów** — tylko 10/40 warstw KVCache, ~`70 GB` RAM przy 1M z 8-bit KV!, 8-bit `oQ8e` iMatrix + **`RadixArk/Qwen4-35B-A3B-Dflash2`**, **`57.2–57.9 GB` RAM** z pełną tablicą N-gram w RAM, `trust_remote_code: true`, `activation_fp16_enabled: true`), **4/4 PASS** w `--stages all` (z `DFlash2` w **`401.4s`** / `2.83 tok/cykl`; z MTP `103.4 tok/s` śr., szczyt **`153.9 tok/s`** w E2E OpenCode),
 - **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** *(NOWY REKORD PRĘDKOŚCI **`178.4 tok/s`**!)* — odcenzurowany Qwen 4 35B-A3B VLM w 4-bit `oQ4e` + **`DFlash2`**, pełne okno **`1M`**, tylko **`34.0 GB` RAM**, **3/3 PASS** w `141.2s` (`bugfix_fs` w **`19.9s`**!), śr. **`105.8 tok/s`** (`128.1` w `refactor_tree`, szczyt **`178.4 tok/s`**!),
+- **`Qwen4-35B-A3B-abliterated-MLX-43GB`** & **`-34GB`** (`orcarouter`, mixed **5/6/8-bit** `41.7 GB` RAM / mixed **4/5/6/8-bit** `33.1 GB` RAM, `1M` kontekstu, `DFlash2`): oba **3/3 PASS** — `43GB` najszybszy czasowo i najbardziej zwięzły (`140.1s`, tylko `11` tur, `refactor_tree` w `43.1s`, `81.9` śr. / `105.6` szczyt), `34GB` `145.3s` (`89.3` śr. / **`135.2 tok/s`** szczyt),
 - **`granite-docling-v2-2b-mlx`** (`2.85 GB` RAM, oficjalny 8-bit MLX VLM IBM do OCR/DocLang/tabel/wzorów, okno `128k`, `49.9 tok/s`) oraz adapter **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, `mlx/default_t3` pod `Splash 1.7.7-m1.1`),
 - **`ERNIE-5.5-Flash-Preview`** (Baidu FP4+FP8 MoE 280B/14B akt., 512 eksp. top-10, 43 warstwy, **`155.4 GB` RAM**, `trust_remote_code: true`, bundled DSpark MTP **`85.1% / 3.08 tok/cykl`**, **`26.7–35.1 tok/s`**, PASS `401.4s` — bug [`#5753`](https://github.com/jundot/omlx/issues/5753) naprawiony oficjalnie w `oMLX 0.8.5rc2`),
 - **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** (**Splash `1.7.5-m1`** + `DFlash2`, `23.1 GB` RAM, **3/3 PASS**, śr. **`97.9 tok/s`**, `104.0` w `refactor_tree` i `100.0 tok/s` @70.8k) oraz natywny **`Inkling-2-Mini-oQ4e-mtp`** (`oMLX 0.8.5rc2` + natywny **`DFlash2`** `#5808`, **`16.3 GB` RAM**, **3/3 PASS** w `310.4s`, śr. **`64.5 tok/s`**, DFlash2 **`81.1%` / do `95.4%` (`5.43 tok/cykl`)**),
@@ -65,9 +66,9 @@ Konfiguracja jest w 100% zgodna z **oMLX `0.8.6rc1`** (build `4147`, schemat `SE
 Repozytorium udostępnia dwa gotowe warianty konfiguracji:
 
 1. **Wariant 1 (Domyślny & Rekomendowany): `Zero-Swap Dynamic` (Kompresor = Model Sesji)**
-   - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (domyślny) lub nowy **lider 1M `Qwen4-35B-A3B-oQ8e-mtp`** / **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** oraz dowolny z **34 modeli w Hermesie** (`36` w oMLX, m.in. `Inkling-2-Mini-oQ4e-mtp`, `DeepSeek-V4-Flash-0731-MXFP4-MLX`, `Inkling-Small-mxfp4`, `Hy4-flash-oQ4h-mtp`, `ERNIE-5.5-Flash-Preview` czy `flint-oQ8e`)
+   - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (domyślny) lub nowy **lider 1M `Qwen4-35B-A3B-oQ8e-mtp`** / odcenzurowane **`Qwen4-35B-A3B-abliterated-MLX-43GB`** / **`Uncensored-oQ4e-mtp`** oraz dowolny z **36 modeli w Hermesie** (`38` w oMLX, m.in. `Inkling-2-Mini-oQ4e-mtp`, `DeepSeek-V4-Flash-0731-MXFP4-MLX`, `Inkling-Small-mxfp4`, `Hy4-flash-oQ4h-mtp`, `ERNIE-5.5-Flash-Preview` czy `flint-oQ8e`)
    - Kompresor: **Dynamiczny** (`auxiliary.compression.provider: auto`, `model: ''`) — zawsze kompresuje ten model, z którym aktualnie prowadzona jest rozmowa.
-   - *Brak opóźnień związanych z przełączaniem modeli w pamięci RAM (0s swap latency) dla wszystkich 34 modeli.*
+   - *Brak opóźnień związanych z przełączaniem modeli w pamięci RAM (0s swap latency) dla wszystkich 36 modeli.*
 
 2. **Wariant 2: `Dual-Model Resident` (Dedykowany Szybki Kompresor 27B)**
    - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (256k) lub `Qwen4-35B-A3B-oQ8e-mtp` (1M)
@@ -125,7 +126,7 @@ Skrypt `./switch-variant.sh` automatycznie sprawdza, czy oMLX jest zainstalowany
 
 - **[`Qwen4.md`](Qwen4.md)** – Case study **„Qwen4 na oMLX”**: budżet RAM dla lokalnego okna `1M`, wyniki `--stages all` (`4/4 PASS`) oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5` (`16.4s` swap LRU, szczyt **`153.9 tok/s`**).
 - **[`HowTo_JakUzywac.md`](HowTo_JakUzywac.md)** – Praktyczny przewodnik jak uruchamiać Hermesa oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych.
-- **[`konfiguracja-modeli.md`](konfiguracja-modeli.md)** – Kompletna dokumentacja techniczna **34 modeli w Hermesie (36 w oMLX)**, linki Hugging Face oraz wyniki wieloetapowych benchmarków (w tym lider 1M `Qwen4-35B-A3B-oQ8e-mtp` i `Uncensored-oQ4e-mtp` z `DFlash2`).
+- **[`konfiguracja-modeli.md`](konfiguracja-modeli.md)** – Kompletna dokumentacja techniczna **36 modeli w Hermesie (38 w oMLX)**, linki Hugging Face oraz wyniki wieloetapowych benchmarków (w tym pełna rodzina 4 modeli Qwen 4 1M z `DFlash2`).
 - **[`config.yaml`](config.yaml)** – Aktywna konfiguracja agenta Hermes (domyślnie Wariant 1).
 - **[`config.variant1-single-model.yaml`](config.variant1-single-model.yaml)** – Konfiguracja Hermesa dla Wariantu 1 (kompresor dynamiczny).
 - **[`config.variant2-dual-model.yaml`](config.variant2-dual-model.yaml)** – Konfiguracja Hermesa dla Wariantu 2 (kompresor 27B).
