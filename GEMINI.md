@@ -39,6 +39,9 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Diagnoza kolizji EOS `248044` w `Qwen3.8` / `Qwen4` oraz aktualizacja `project_template` (9 Grudnia 2026):**
+  * Zdiagnozowano przyczynę przedwczesnego kończenia tur (`finish_reason=stop` w pół `<think>` oraz `incomplete_tool_call` wewnątrz `<function=write>`) w `Qwen3.8-Flash-Next-oQ6e-mtp` podczas pracy nad adapterem `GLM-OCR-8bit`: modele Qwen mają `eos_token_id: [248046, 248044]`, więc próba wygenerowania literalnego tagu stopu (`"<|" + "endoftext" + "|>"`) emituje realny token EOS `248044` i natychmiast zatrzymuje generację.
+  * Rozwiązanie bez ruszania `generation_config.json` wag modeli: dla VLM/OCR serwowanych przez `oMLX` zostawiać `stop_strings = []` (`oMLX` sam ładuje natywne EOS modelu, np. `{59246, 59253}` dla `GLM-OCR-8bit`), a w kodzie/testach budować ewentualne tagi wyłącznie przez konkatenację (`"<|" + "endoftext" + "|>"`). Regułę dopisano również do globalnego szablonu `/Users/wojcio/Desktop/Devel/project_template/template/AGENTS.md` i `AGENTS.md`.
 - **Upgrade Hermes STT (`large-v3-turbo` / `pl`) oraz dodanie OCR v2 (`Unlimited-OCR-2-8bit`, `GLM-OCR-8bit`) i macOS CUA v2 (`offstage-macos-cua-v2-8b-mlx-8bit`) (`39` modeli w Hermesie / `41` w oMLX i OpenCode, 9 Grudnia 2026):**
   * **Hermes lokalne STT:** Zaktualizowano `stt.local` z `base` na **`large-v3-turbo`** (`language: pl`) we wszystkich 3 wariantach `config*.yaml` i zsynchronizowano `./switch-variant.sh 1` (**39/39 modeli `mismatches=0`**).
   * **OCR v2 (fakturowy):** Pobrano i zweryfikowano na żywym obrazie faktury VLM:
