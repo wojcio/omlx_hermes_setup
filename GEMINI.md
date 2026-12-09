@@ -10,12 +10,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **36 modeli w Hermesie (38 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **39 modeli w Hermesie (41 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 36 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 39 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
    - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.8-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
@@ -39,6 +39,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Upgrade Hermes STT (`large-v3-turbo` / `pl`) oraz dodanie OCR v2 (`Unlimited-OCR-2-8bit`, `GLM-OCR-8bit`) i macOS CUA v2 (`offstage-macos-cua-v2-8b-mlx-8bit`) (`39` modeli w Hermesie / `41` w oMLX i OpenCode, 9 Grudnia 2026):**
+  * **Hermes lokalne STT:** Zaktualizowano `stt.local` z `base` na **`large-v3-turbo`** (`language: pl`) we wszystkich 3 wariantach `config*.yaml` i zsynchronizowano `./switch-variant.sh 1` (**39/39 modeli `mismatches=0`**).
+  * **OCR v2 (fakturowy):** Pobrano i zweryfikowano na żywym obrazie faktury VLM:
+    - **`mlx-community/GLM-OCR-8bit`** (`1.51 GB` RAM, `128k` kontekstu, ładowanie `1.32s`, **`221.1 tok/s`**, TTFT `0.96s`, prompt `"Text Recognition:"`).
+    - **`mlx-community/Unlimited-OCR-2-8bit`** (`3.72 GB` RAM, `128k` kontekstu, ładowanie `1.96s`, **`170.1 tok/s`**, TTFT **`0.25s`**, pełne bloki `<PAGE><BLOCK>...` przy prompcie `"Multi page parsing."`).
+  * **macOS CUA v2 (GUI grounding):** Pobrano **`exla-ai/offstage-macos-cua-v2-8b-mlx-8bit`** (`9.26 GB` RAM, `qwen3_vl`, `32k` kontekstu, ładowanie `2.22s`, **`61.6 tok/s`**, TTFT `1.11s`) pod eksperymenty z `computer_use`.
 - **Audyt raportu `new.md`, upgrade OpenCode `v2.5.0` oraz konfiguracja cotygodniowego radaru Hermesa `Resarch` (9 Grudnia 2026):**
   * Przeprowadzono audyt techniczny raportu agenta Hermesa (`new.md`) bezpośrednio na kodzie `/Applications/oMLX.app` i `splash-m1`; odrzucono niekompatybilne/redundantne propozycje (`Libra-TTS` brak PL i brak w `oMLX`, `Sophon-Realtime`, `Looped-Qwen3.8-27B`, pośrednie kwanty `Qwen4-oQ6e/oQ4e` przy 192 GB RAM, nieśledzone `chat_template.jinja`) i usunięto tymczasowy `new.md`.
   * Zaktualizowano OpenCode CLI do **`v2.5.0`** (`0` konfliktów `plugin.use`, `38` modeli `omlx/*`).
