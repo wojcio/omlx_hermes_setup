@@ -10,13 +10,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **39 modeli w Hermesie (41 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **40 modeli w Hermesie (42 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 39 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.8-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 40 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.0-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -39,6 +39,10 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Splash `1.8.0-m1`, Hermes `v1.0.2`, OpenCode `v2.5.1`, nowy drafter długokontekstowy `incoai/Qwen4-35B-A3B-DFlash2` oraz dodanie `Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp` (`40` modeli w Hermesie / `42` w oMLX i OpenCode, 12 Grudnia 2026):**
+  * **Aktualizacje narzędzi:** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.8.0-m1`** (4-bit `nvfp4` KV na M1/M2, fix race condition block indexera `#145`, domyślny drafter `incoai`), **Hermes Agent** do **`v1.0.2`** (`40/40` modeli `mismatches=0`) oraz **OpenCode CLI** do **`v2.5.1`** (`42` modele `omlx/*`).
+  * **Nowy drafter długokontekstowy `incoai/Qwen4-35B-A3B-DFlash2` (`754 MB`):** Pobrano do `~/.lmstudio/models/incoai/Qwen4-35B-A3B-DFlash2` i podpięto jako `dflash_draft_model` pod całą rodzinę 4 modeli `Qwen4-35B-A3B` w `model_settings*.json`. Live smoke-test na `Qwen4-35B-A3B-oQ8e-mtp` (`58.76 GB` RAM): **`156.5 tok/s`** decode (`480` tok. w `3.07s`, TTFT `0.84s`).
+  * **Nowy 8-bitowy uncensored VLM Qwen 4 — `mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp` (`58.59 GB` RAM, `1M` kontekstu, VLM, `activation_fp16_enabled: true`, `incoai` DFlash2):** Pobrano i dodano do `model_settings*.json`, `config*.yaml` i `opencode.json*`. Live smoke-test na oMLX: ładowanie `11.02s`, TTFT **`0.23s`**, decode **`147.2 tok/s`** (`512` tok. w `3.48s`).
 - **Dodanie dedykowanego profilu i instalatora dla Mac Studio M1 Ultra 64 GB — stanowisko grafika (`profiles/m1-ultra-64gb-designer/`, 11 Grudnia 2026):**
   * Utworzono wydzielony profil w `profiles/m1-ultra-64gb-designer/` z samowystarczalnym skryptem [`ai_krystian_m1ultra64gb.sh`](profiles/m1-ultra-64gb-designer/ai_krystian_m1ultra64gb.sh), szablonami [`settings.template.json`](profiles/m1-ultra-64gb-designer/settings.template.json), [`model_settings.template.json`](profiles/m1-ultra-64gb-designer/model_settings.template.json) i instrukcją [`README.md`](profiles/m1-ultra-64gb-designer/README.md).
   * Skrypt automatyzuje: audyt sprzętu (`arm64`/64 GB/SSD), instalację **Cherry Studio** (`brew install --cask cherry-studio`) oraz **oMLX.app** (najnowsze `.dmg` z GitHub Releases z obsługą `Qwen4` + `DFlash2`), pobranie `dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp` (~34 GB VLM) i `RadixArk/Qwen4-35B-A3B-Dflash2` (~0.79 GB; opcjonalnie `--with-ocr` pobiera `GLM-OCR-8bit`), konfigurację oMLX pod 64 GB (sufit `44.0 GB`, okno `128k` + TurboQuant KV 8-bit, `idle_timeout: 600s`, `ssd_cache: 30GB`, `127.0.0.1:8000`, opcjonalny tryb oszczędzania RAM `--ple-offload` → ~12–14 GB RAM), live smoke-test `/v1/chat/completions` oraz automatyczną konfigurację providera `oMLX` i domyślnego modelu w Cherry Studio (CDP + fallback deeplink `cherrystudio://`).

@@ -1,6 +1,6 @@
 # oMLX & Hermes Setup
 
-Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.6rc1** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent v1.0.0** (schemat `v57`, lokalne STT `large-v3-turbo` PL) z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.7.8-m1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **39 modeli w Hermesie (41 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
+Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.6rc1** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent v1.0.2** (schemat `v57`, lokalne STT `large-v3-turbo` PL) z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.8.0-m1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh Rotated Codes**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **40 modeli w Hermesie (42 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
 
 ---
 
@@ -26,8 +26,9 @@ W grudniowym wieloetapowym benchmarku [`omlx_bench.sh --stages all`](omlx_bench.
 
 ## 📖 Pełna dokumentacja i Przewodnik Użytkownika
 
-Szczegółowy opis wszystkich **39 modeli w Hermesie (41 w oMLX)** — w tym nowych rodzin:
-- **`Qwen4-35B-A3B-oQ8e-mtp`** *(LIDER 1M!)* — oficjalny **Qwen 4 MoE VLM** (35B / 3B akt., 256 eksp. top-8, pełne okno **`1M` tokenów** — tylko 10/40 warstw KVCache, ~`70 GB` RAM przy 1M z 8-bit KV!, 8-bit `oQ8e` iMatrix + **`RadixArk/Qwen4-35B-A3B-Dflash2`**, **`57.2–57.9 GB` RAM** z pełną tablicą N-gram w RAM, `trust_remote_code: true`, `activation_fp16_enabled: true`), **4/4 PASS** w `--stages all` (z `DFlash2` w **`401.4s`** / `2.83 tok/cykl`; z MTP `103.4 tok/s` śr., szczyt **`153.9 tok/s`** w E2E OpenCode),
+Szczegółowy opis wszystkich **40 modeli w Hermesie (42 w oMLX)** — w tym nowych rodzin:
+- **`Qwen4-35B-A3B-oQ8e-mtp`** *(LIDER 1M!)* — oficjalny **Qwen 4 MoE VLM** (35B / 3B akt., 256 eksp. top-8, pełne okno **`1M` tokenów** — tylko 10/40 warstw KVCache, ~`70 GB` RAM przy 1M z 8-bit KV!, 8-bit `oQ8e` iMatrix + długokontekstowy **`incoai/Qwen4-35B-A3B-DFlash2`**, **`57.2–58.8 GB` RAM** z pełną tablicą N-gram w RAM, `trust_remote_code: true`, `activation_fp16_enabled: true`), **4/4 PASS** w `--stages all` (`401.4s`, szczyt **`156.5 tok/s`** z `incoai` DFlash2),
+- **`Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** (`mlx-community`, pełny **8-bit `oQ8e` Abliterated VLM**, `58.59 GB` RAM, `1M`, `incoai` DFlash2): TTFT **`0.23s`**, decode **`147.2 tok/s`**,
 - **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** *(NOWY REKORD PRĘDKOŚCI **`178.4 tok/s`**!)* — odcenzurowany Qwen 4 35B-A3B VLM w 4-bit `oQ4e` + **`DFlash2`**, pełne okno **`1M`**, tylko **`34.0 GB` RAM**, **3/3 PASS** w `141.2s` (`bugfix_fs` w **`19.9s`**!), śr. **`105.8 tok/s`** (`128.1` w `refactor_tree`, szczyt **`178.4 tok/s`**!),
 - **`Qwen4-35B-A3B-abliterated-MLX-43GB`** (`orcarouter`, mixed **5/6/8-bit** bez warstw 4-bit, `41.7 GB` RAM, `1M`, `DFlash2`): **3/3 PASS** w najszybszym czasie łącznym **`140.1s`** (tylko `11` tur, `refactor_tree` w `43.1s`, `81.9` śr. / `105.6` szczyt),
 - **`GLM-OCR-8bit`** (`1.51 GB` RAM, **`221.1 tok/s`**, `128k`), **`Unlimited-OCR-2-8bit`** (`3.72 GB` RAM, **`170.1 tok/s`**, TTFT `0.25s`, `128k`, bounding-boxy `<PAGE><BLOCK>`), **`granite-docling-v2-2b-mlx`** (`2.85 GB` RAM, `49.9 tok/s`), **`offstage-macos-cua-v2-8b-mlx-8bit`** (`9.26 GB` RAM, `qwen3_vl`, `61.6 tok/s`, macOS GUI grounding), **`kev-9b-8bit`** (`8.99 GB` RAM, skalibrowany model decyzyjny/klasyfikator `Qwen3.5-9B`, `256k`, `temperature: 0.0`, TTFT `0.28s`) oraz adapter **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, `mlx/default_t3` pod `Splash 1.7.8-m1`),
@@ -66,13 +67,13 @@ Konfiguracja jest w 100% zgodna z **oMLX `0.8.6rc1`** (build `4147`, schemat `SE
 Repozytorium udostępnia dwa gotowe warianty konfiguracji:
 
 1. **Wariant 1 (Domyślny & Rekomendowany): `Zero-Swap Dynamic` (Kompresor = Model Sesji)**
-   - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (domyślny) lub nowy **lider 1M `Qwen4-35B-A3B-oQ8e-mtp`** / odcenzurowane **`Qwen4-35B-A3B-abliterated-MLX-43GB`** / **`Uncensored-oQ4e-mtp`** oraz dowolny z **39 modeli w Hermesie** (`41` w oMLX, m.in. `Inkling-2-Mini-oQ4e-mtp`, `DeepSeek-V4-Flash-0731-MXFP4-MLX`, `Inkling-Small-mxfp4`, `Hy4-flash-oQ4h-mtp`, `ERNIE-5.5-Flash-Preview`, `flint-oQ8e`, OCR v2 `GLM-OCR-8bit`/`Unlimited-OCR-2-8bit`, `offstage-macos-cua-v2` czy klasyfikator `kev-9b-8bit`)
+   - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (domyślny) lub nowy **lider 1M `Qwen4-35B-A3B-oQ8e-mtp`** / odcenzurowane **`Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** / **`Qwen4-35B-A3B-abliterated-MLX-43GB`** / **`Uncensored-oQ4e-mtp`** oraz dowolny z **40 modeli w Hermesie** (`42` w oMLX, m.in. `Inkling-2-Mini-oQ4e-mtp`, `DeepSeek-V4-Flash-0731-MXFP4-MLX`, `Inkling-Small-mxfp4`, `Hy4-flash-oQ4h-mtp`, `ERNIE-5.5-Flash-Preview`, `flint-oQ8e`, OCR v2 `GLM-OCR-8bit`/`Unlimited-OCR-2-8bit`, `offstage-macos-cua-v2` czy klasyfikator `kev-9b-8bit`)
    - Kompresor: **Dynamiczny** (`auxiliary.compression.provider: auto`, `model: ''`) — zawsze kompresuje ten model, z którym aktualnie prowadzona jest rozmowa.
-   - *Brak opóźnień związanych z przełączaniem modeli w pamięci RAM (0s swap latency) dla wszystkich 39 modeli.*
+   - *Brak opóźnień związanych z przełączaniem modeli w pamięci RAM (0s swap latency) dla wszystkich 40 modeli.*
 
 2. **Wariant 2: `Dual-Model Resident` (Dedykowany Szybki Kompresor 27B)**
    - Model główny: `Qwen3.8-Flash-Next-oQ5e-mtp` (256k) lub `Qwen4-35B-A3B-oQ8e-mtp` (1M)
-   - Kompresor: `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.7.8-m1**)
+   - Kompresor: `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.0-m1**)
    - *Ultraszybki (**80.5 tok/s** śr. / do **118.0 tok/s** decode na Splash M1), dedykowany model Splash z podziałem GPU/ANE (share 0.26), off-loop kompilacją Metal i akceleracją DFlash2 (3.6–5.8 tok/cykl) do podsumowań kontekstu współistniejący z modelem głównym.*
 
 ### 🔄 Szybkie przełączanie wariantów:
