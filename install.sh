@@ -1254,7 +1254,13 @@ for p in providers:
 
     for idx, m in enumerate(p.get("models", [])):
         row_id = f"{pid}::{m['id']}"
-        caps = json.dumps(["image-recognition"] if "vision" in (m.get("type") or []) else [], separators=(",", ":"))
+        mtypes = m.get("type") or []
+        cap_list = []
+        if "reasoning" in mtypes:
+            cap_list.extend(["function-call", "reasoning"])
+        if "vision" in mtypes:
+            cap_list.extend(["image-recognition", "file-input"])
+        caps = json.dumps(cap_list, separators=(",", ":"))
         okey = f"a{idx}" if idx < 10 else f"b{idx:02d}"
         con.execute("""
         INSERT INTO user_model (
@@ -1281,6 +1287,16 @@ for p in providers:
             None, None, None, 1, 0, 0,
             okey, None, now_ms, now_ms, 0, None,
         ))
+
+# Włącz domyślne wyszukiwanie w internecie (exa-mcp + jina) na domyślnym asystencie czatu
+if "assistant" in tables:
+    for aid, asettings in con.execute("SELECT id, settings FROM assistant").fetchall():
+        try:
+            s = json.loads(asettings or "{}")
+            s["enableWebSearch"] = True
+            con.execute("UPDATE assistant SET settings = ?, updated_at = ? WHERE id = ?", (json.dumps(s, separators=(",", ":")), now_ms, aid))
+        except Exception:
+            pass
 
 con.commit()
 con.close()
