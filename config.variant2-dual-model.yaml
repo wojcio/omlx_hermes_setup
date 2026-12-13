@@ -505,6 +505,7 @@ voice:
   silence_threshold: 200
   silence_duration: 3
   auto_playback: ''
+  voice_chat_mode: chained
 human_delay:
   mode: 'off'
   min_ms: 800
@@ -681,7 +682,7 @@ secrets:
     server_url: ''
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 0
-_config_version: 57
+_config_version: 58
 session_reset:
   mode: both
   idle_minutes: 360

@@ -16,7 +16,7 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
    - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 40 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.0-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.0-m1.1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -39,6 +39,9 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Aktualizacja do Splash `1.8.0-m1.1` (`SPLASH_M1_KEEP=2`) oraz Hermes Agent `v1.0.3` (schemat `v58`, 13 Grudnia 2026):**
+  * **Splash `1.8.0-m1.1`:** Zaktualizowano `/opt/homebrew/bin/splash-m1` (szybszy prefill długich promptów Qwen4 `-4%` do `-8%` TTFT, optymalizacje sparse attention `nvfp4` i prefetch `Q8_0` na M1/M2 `#148/#152/#154`, LoRA dla `Inkling-2-Mini`) oraz usunięto 16 starszych buildów (`1.0.2-m1`–`1.7.8-m1`, zostawiając 2 najnowsze).
+  * **Hermes Agent `v1.0.3` (`v57 → v58`):** Zaktualizowano Hermes CLI/TUI/Desktop (`372` PR-y: pre-kompakcja w tle pod `/compress`, wybór mikrofonu/głośnika CLI/TUI, głosowe approvals, wyszukiwarka modeli w Desktopie) i zsynchronizowano migrację `v58` (`voice.voice_chat_mode: chained`, `_config_version: 58`) we wszystkich 3 plikach `config*.yaml`; zweryfikowano **40/40 modeli (`mismatches=0`)**.
 - **Splash `1.8.0-m1`, Hermes `v1.0.2`, OpenCode `v2.5.1`, nowy drafter długokontekstowy `incoai/Qwen4-35B-A3B-DFlash2` oraz dodanie `Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp` (`40` modeli w Hermesie / `42` w oMLX i OpenCode, 12 Grudnia 2026):**
   * **Aktualizacje narzędzi:** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.8.0-m1`** (4-bit `nvfp4` KV na M1/M2, fix race condition block indexera `#145`, domyślny drafter `incoai`), **Hermes Agent** do **`v1.0.2`** (`40/40` modeli `mismatches=0`) oraz **OpenCode CLI** do **`v2.5.1`** (`42` modele `omlx/*`).
   * **Nowy drafter długokontekstowy `incoai/Qwen4-35B-A3B-DFlash2` (`754 MB`):** Pobrano do `~/.lmstudio/models/incoai/Qwen4-35B-A3B-DFlash2` i podpięto jako `dflash_draft_model` pod całą rodzinę 4 modeli `Qwen4-35B-A3B` w `model_settings*.json`. Live smoke-test na `Qwen4-35B-A3B-oQ8e-mtp` (`58.76 GB` RAM): **`156.5 tok/s`** decode (`480` tok. w `3.07s`, TTFT `0.84s`).
