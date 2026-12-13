@@ -92,6 +92,25 @@ Repozytorium udostępnia dwa gotowe warianty konfiguracji:
 ./switch-variant.sh 1 --local
 ```
 
+### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.0-m1.1` + `SplashControl` GUI)
+
+Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-4bit`, `43gb`) są gotowe do pracy z adapterem **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`mlx/default_t3` — 3 przejścia środkowych warstw `L12..27` = 72 efektywne warstwy, ~`83–96 tok/s`, **4/4 PASS** w teście A/B vs `3/4` Stock `T=1`, do `-49%` krótszy `<think>`) na osobnym porcie **`8001`** (powyżej portu `8000` serwera oMLX), w 100% offline z drafterem `incoai/Qwen4-35B-A3B-DFlash2`:
+
+```bash
+# Uruchomienie wybranego wariantu Looped-Qwen4 na porcie 8001:
+./run-looped-qwen4.sh official          # Qwen4-35B-A3B-oQ8e-mtp (~35 GB RAM, 91.1 tok/s)
+./run-looped-qwen4.sh huihui            # Huihui 8-bit Abliterated (~35 GB RAM, 83-96 tok/s)
+./run-looped-qwen4.sh uncensored-4bit   # dsif2012 4-bit Uncensored (~20 GB RAM, 89.7 tok/s)
+./run-looped-qwen4.sh 43gb              # orcarouter 5/6/8-bit text-only (~26 GB RAM, 94.4 tok/s)
+
+# Status i zatrzymanie:
+./run-looped-qwen4.sh status
+./run-looped-qwen4.sh stop
+```
+
+- **GUI `SplashControl` (`/Applications/Splash.app`):** Skonfigurowane na port **`8001`**, silnik `/opt/homebrew/bin/splash-m1` (`1.8.0-m1.1`), `maxContext: 1M`, `kvFormat: int8`, `strictThinking: true`, `loopAdapterEnabled: true` (`qwen4-t3`) oraz `--offline` — obsługuje zarówno bezpośredni start z GUI, jak i automatyczny podgląd live (`adopted_external`) instancji uruchomionej przez `./run-looped-qwen4.sh`.
+- **OpenCode CLI:** Wszystkie 4 modele są dostępne pod osobnym providerem **`splash_loop/*`** (`http://127.0.0.1:8001/v1`) obok standardowego **`omlx/*`** (`http://127.0.0.1:8000/v1`).
+
 ### 📦 Zarządzanie Przestrzenią Dyskową: `move_from_SSD_to_HDD.sh`
 
 Gdy szybki dysk SSD zapełnia się nowymi modelami, skrypt `./move_from_SSD_to_HDD.sh` pozwala na inteligentne wykrycie i przeniesienie nieużywanych modeli na zewnętrzny dysk USB-C (`/Volumes/Seagate_Expansion_Drive/LLM`):
