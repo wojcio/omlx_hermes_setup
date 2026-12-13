@@ -1,0 +1,1077 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# install.sh — Kompletny instalator nowego środowiska AI (Apple Silicon / macOS)
+#
+# UWAGA: Skrypt przeznaczony wyłącznie do instalacji i konfiguracji NOWEGO
+# środowiska (świeży Mac lub przeniesienie na nowy dysk/maszynę).
+#
+# Instaluje i konfiguruje cały stack:
+#   1. Splash (splash-m1 na M1/M2 lub incoai/tap/splash na M3/M4+)
+#   2. SplashControl GUI (/Applications/Splash.app) — na porcie 8001
+#   3. oMLX (/Applications/oMLX.app)                — na porcie 8000
+#   4. Hermes Agent (~/.local/bin/hermes)           — provider omlx (:8000) + splash (:8001)
+#   5. OpenCode CLI (~/.opencode/bin/opencode)      — provider omlx (:8000) + splash_loop (:8001)
+#
+# Następnie pyta o katalog modeli, proponuje TOP 5 najlepszych modeli
+# odwzorowujących wszystkie 7 ról z projektu (HowTo_JakUzywac.md) i automatycznie
+# konfiguruje oMLX, Splash/SplashControl, Hermesa oraz OpenCode.
+# ==============================================================================
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# --- Flagi i wartości domyślne ---
+DEFAULT_MODELS_DIR="${HOME}/.lmstudio/models"
+MODELS_DIR=""
+SELECT_ARG=""
+SKIP_APPS=0
+SKIP_DOWNLOAD=0
+SKIP_SPLASH_REGISTER=0
+REINSTALL_APPS=0
+DRY_RUN=0
+NON_INTERACTIVE=0
+
+OMLX_PORT=8000
+SPLASH_PORT=8001
+
+# --- Kolory ---
+BOLD="\033[1m"
+GREEN="\033[32m"
+YELLOW="\033[33m"
+RED="\033[31m"
+CYAN="\033[36m"
+DIM="\033[2m"
+RESET="\033[0m"
+
+log_step() { printf "\n${BOLD}${CYAN}==> %s${RESET}\n" "$*"; }
+log_ok()   { printf "${GREEN}[OK]${RESET} %s\n" "$*"; }
+log_warn() { printf "${YELLOW}[UWAGA]${RESET} %s\n" "$*"; }
+log_err()  { printf "${RED}[BŁĄD]${RESET} %s\n" "$*" >&2; }
+
+usage() {
+  cat <<'EOF'
+Użycie: ./install.sh [opcje]
+
+Skrypt do stawiania nowego środowiska:
+  Splash + SplashControl GUI (:8001) + oMLX (:8000) + Hermes Agent + OpenCode
+  oraz automatycznej konfiguracji Top 5 modeli pokrywających wszystkie 7 ról projektu.
+
+Opcje:
+  --models-dir PATH        Ścieżka katalogu modeli (bez pytania interaktywnego)
+  --select LIST            Wybór modeli z Top 5: "all", "none", lub lista np. "1,3,5"
+  --skip-apps              Pomija instalację aplikacji (tylko modele + konfiguracja)
+  --skip-download          Pomija pobieranie modeli z Hugging Face (konfiguruje obecne)
+  --skip-splash-register   Pomija jednorazową rejestrację SHA-256 modeli w Splash GUI
+  --reinstall              Wymusza ponowną instalację/aktualizację wszystkich 5 narzędzi
+  --yes                    Tryb bez interakcji (używa domyślnych/podanych flag)
+  --dry-run                Symulacja planu instalacji bez zapisywania zmian na dysku
+  -h, --help               Wyświetla tę pomoc
+
+Przykłady:
+  ./install.sh                                      # pełny kreator interaktywny
+  ./install.sh --dry-run                            # bezpieczny podgląd planu bez zmian
+  ./install.sh --models-dir ~/.lmstudio/models --select "1,3,4,5" --yes
+  ./install.sh --skip-apps --skip-download --models-dir /Volumes/SSD/models --yes
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --models-dir)           MODELS_DIR="$2"; shift 2 ;;
+    --select)               SELECT_ARG="$2"; shift 2 ;;
+    --skip-apps)            SKIP_APPS=1; shift ;;
+    --skip-download)        SKIP_DOWNLOAD=1; shift ;;
+    --skip-splash-register) SKIP_SPLASH_REGISTER=1; shift ;;
+    --reinstall)            REINSTALL_APPS=1; shift ;;
+    --yes|-y)               NON_INTERACTIVE=1; shift ;;
+    --dry-run)              DRY_RUN=1; shift ;;
+    -h|--help)              usage; exit 0 ;;
+    *)                      log_err "Nieznana opcja: $1"; usage; exit 1 ;;
+  esac
+done
+
+# Upewnij się, że Homebrew i lokalne binarki są w PATH
+if [[ -x "/opt/homebrew/bin/brew" ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+export PATH="${HOME}/.local/bin:${HOME}/.opencode/bin:/opt/homebrew/bin:${PATH}"
+
+run_or_dry() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] %s${RESET}\n" "$*"
+    return 0
+  fi
+  "$@"
+}
+
+# ==============================================================================
+# KROK 1: Audyt sprzętu (Apple Silicon, generacja M1/M2 vs M3+, RAM, SSD)
+# ==============================================================================
+log_step "1/6 Audyt sprzętu i środowiska macOS"
+
+if [[ "$(uname -s)" != "Darwin" ]] || [[ "$(uname -m)" != "arm64" ]]; then
+  log_err "Wymagany komputer Mac z Apple Silicon (macOS arm64). Wykryto: $(uname -s)/$(uname -m)"
+  exit 1
+fi
+
+CPU_BRAND="$(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo 'Apple Silicon')"
+MEM_BYTES="$(sysctl -n hw.memsize)"
+MEM_GB=$(( MEM_BYTES / 1024 / 1024 / 1024 ))
+MACOS_VER="$(sw_vers -productVersion)"
+MACOS_MAJOR="${MACOS_VER%%.*}"
+FREE_GB="$(df -g "$HOME" | awk 'NR==2 {print $4}')"
+
+# Detekcja M1/M2 (wymaga forka paperniuk/splash -> splash-m1) vs M3/M4+ (upstream incoai/tap/splash)
+IS_M1_OR_M2=0
+if echo "$CPU_BRAND" | grep -qE "Apple M1|Apple M2"; then
+  IS_M1_OR_M2=1
+fi
+
+# Dobór bezpiecznego limitu pamięci oMLX i Splash pod wykryty RAM
+if (( MEM_GB >= 180 )); then
+  OMLX_MAX_MEM="186GB"
+  SPLASH_MAX_MEM="80G"
+elif (( MEM_GB >= 120 )); then
+  OMLX_MAX_MEM="110GB"
+  SPLASH_MAX_MEM="72G"
+elif (( MEM_GB >= 90 )); then
+  OMLX_MAX_MEM="80GB"
+  SPLASH_MAX_MEM="56G"
+elif (( MEM_GB >= 60 )); then
+  OMLX_MAX_MEM="48GB"
+  SPLASH_MAX_MEM="40G"
+else
+  OMLX_MAX_MEM="$(( MEM_GB * 70 / 100 ))GB"
+  SPLASH_MAX_MEM="$(( MEM_GB * 60 / 100 ))G"
+fi
+
+log_ok "CPU: ${CPU_BRAND} | macOS ${MACOS_VER} | RAM: ${MEM_GB} GB | Wolne SSD: ${FREE_GB} GB"
+log_ok "Budżet pamięci: oMLX=${OMLX_MAX_MEM} (port ${OMLX_PORT}) | Splash=${SPLASH_MAX_MEM} (port ${SPLASH_PORT})"
+if [[ "$IS_M1_OR_M2" -eq 1 ]]; then
+  log_ok "Wykryto M1/M2 → preferowany silnik Splash: paperniuk/splash (splash-m1)"
+else
+  log_ok "Wykryto M3/M4+ → preferowany silnik Splash: incoai/tap/splash (splash)"
+fi
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  log_warn "Tryb --dry-run aktywny: żadne pliki ani aplikacje nie zostaną zmodyfikowane."
+fi
+
+# ==============================================================================
+# KROK 2: Instalacja 5 komponentów stacku (Homebrew, Splash, Splash GUI, oMLX, Hermes, OpenCode)
+# ==============================================================================
+log_step "2/6 Instalacja stacku (Splash, SplashControl GUI, oMLX, Hermes Agent, OpenCode)"
+
+install_homebrew() {
+  if command -v brew >/dev/null 2>&1; then
+    log_ok "Homebrew dostępny: $(brew --version | head -n1)"
+    return 0
+  fi
+  log_warn "Brak Homebrew — instaluję Homebrew..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] Instalacja Homebrew${RESET}\n"
+    return 0
+  fi
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  if [[ -x "/opt/homebrew/bin/brew" ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
+  log_ok "Homebrew zainstalowany."
+}
+
+install_splash_engine() {
+  if [[ "$IS_M1_OR_M2" -eq 1 ]]; then
+    if [[ -x "/opt/homebrew/bin/splash-m1" && "$REINSTALL_APPS" -eq 0 ]]; then
+      log_ok "Splash M1 już zainstalowany: $(/opt/homebrew/bin/splash-m1 --version 2>/dev/null || echo '/opt/homebrew/bin/splash-m1')"
+      SPLASH_BIN="/opt/homebrew/bin/splash-m1"
+      return 0
+    fi
+    log_ok "Instaluję najnowszą wersję Splash M1 (paperniuk/splash)..."
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+      printf "${DIM}[DRY-RUN] curl -fsSL https://api.github.com/repos/paperniuk/splash/releases/latest -> install-m1.sh | sh${RESET}\n"
+      SPLASH_BIN="/opt/homebrew/bin/splash-m1"
+      return 0
+    fi
+    local inst_url
+    inst_url="$(python3 - <<'PY'
+import json, urllib.request
+req = urllib.request.Request(
+    "https://api.github.com/repos/paperniuk/splash/releases/latest",
+    headers={"User-Agent": "omlx-hermes-installer", "Accept": "application/vnd.github+json"},
+)
+d = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+for a in d.get("assets", []):
+    if a.get("name") == "install-m1.sh":
+        print(a["browser_download_url"])
+        break
+PY
+    )"
+    if [[ -z "$inst_url" ]]; then
+      log_err "Nie udało się znaleźć install-m1.sh w najnowszym wydaniu paperniuk/splash."
+      return 1
+    fi
+    curl -fsSL "$inst_url" | sh
+    SPLASH_BIN="/opt/homebrew/bin/splash-m1"
+    log_ok "Zainstalowano: $($SPLASH_BIN --version 2>/dev/null || echo "$SPLASH_BIN")"
+  else
+    if command -v splash >/dev/null 2>&1 && [[ "$REINSTALL_APPS" -eq 0 ]]; then
+      SPLASH_BIN="$(command -v splash)"
+      log_ok "Splash już zainstalowany: $($SPLASH_BIN --version 2>/dev/null || echo "$SPLASH_BIN")"
+      return 0
+    fi
+    log_ok "Instaluję Splash (incoai/tap/splash) przez Homebrew..."
+    run_or_dry brew tap incoai/tap
+    if [[ "$REINSTALL_APPS" -eq 1 ]]; then
+      run_or_dry brew reinstall incoai/tap/splash
+    else
+      run_or_dry brew install incoai/tap/splash
+    fi
+    SPLASH_BIN="/opt/homebrew/bin/splash"
+    log_ok "Splash zainstalowany (${SPLASH_BIN})."
+  fi
+}
+
+install_splash_gui() {
+  if [[ -d "/Applications/Splash.app" && "$REINSTALL_APPS" -eq 0 ]]; then
+    local ver
+    ver="$(defaults read /Applications/Splash.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null || echo 'nieznana')"
+    log_ok "SplashControl GUI już zainstalowane (/Applications/Splash.app, v${ver})."
+    return 0
+  fi
+  log_ok "Pobieram najnowsze wydanie SplashControl GUI (vlewin/splash-control)..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] Pobranie SplashControl-*.zip z vlewin/splash-control -> /Applications/Splash.app${RESET}\n"
+    return 0
+  fi
+  local tmp_dir zip_url zip_file found_app
+  tmp_dir="$(mktemp -d)"
+  zip_url="$(python3 - <<'PY'
+import json, urllib.request
+req = urllib.request.Request(
+    "https://api.github.com/repos/vlewin/splash-control/releases/latest",
+    headers={"User-Agent": "omlx-hermes-installer", "Accept": "application/vnd.github+json"},
+)
+d = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+for a in d.get("assets", []):
+    if a.get("name", "").endswith(".zip"):
+        print(a["browser_download_url"])
+        break
+PY
+  )"
+  if [[ -z "$zip_url" ]]; then
+    rm -rf "$tmp_dir"
+    log_warn "Nie udało się pobrać URL SplashControl GUI z GitHub Releases."
+    return 1
+  fi
+  zip_file="${tmp_dir}/SplashControl.zip"
+  curl -fL --progress-bar "$zip_url" -o "$zip_file"
+  ditto -xk "$zip_file" "${tmp_dir}/unpacked"
+  found_app="$(find "${tmp_dir}/unpacked" -maxdepth 2 -name "*.app" | head -n1)"
+  if [[ -n "$found_app" && -d "$found_app" ]]; then
+    pkill -TERM -x "SplashControl" 2>/dev/null || true
+    sleep 1
+    rm -rf "/Applications/Splash.app"
+    cp -R "$found_app" "/Applications/Splash.app"
+    xattr -dr com.apple.quarantine "/Applications/Splash.app" 2>/dev/null || true
+    log_ok "Zainstalowano /Applications/Splash.app"
+  else
+    log_warn "W archiwum SplashControl nie znaleziono pakietu .app."
+  fi
+  rm -rf "$tmp_dir"
+}
+
+install_omlx_app() {
+  if [[ -d "/Applications/oMLX.app" && "$REINSTALL_APPS" -eq 0 ]]; then
+    local ver
+    ver="$(defaults read /Applications/oMLX.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null || echo 'nieznana')"
+    log_ok "oMLX.app już zainstalowane (/Applications/oMLX.app, v${ver})."
+    return 0
+  fi
+  log_ok "Pobieram najnowsze wydanie oMLX.app (jundot/omlx, macOS ${MACOS_MAJOR})..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] Pobranie oMLX .dmg (jundot/omlx) -> /Applications/oMLX.app${RESET}\n"
+    return 0
+  fi
+  local tmp_dir dmg_url dmg_file mount_point
+  tmp_dir="$(mktemp -d)"
+  dmg_url="$(python3 - "$MACOS_MAJOR" <<'PY'
+import json, sys, urllib.request
+macos_major = sys.argv[1]
+req = urllib.request.Request(
+    "https://api.github.com/repos/jundot/omlx/releases?per_page=15",
+    headers={"User-Agent": "omlx-hermes-installer", "Accept": "application/vnd.github+json"},
+)
+try:
+    releases = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+except Exception:
+    sys.exit(0)
+for rel in releases:
+    if rel.get("draft"):
+        continue
+    assets = [a for a in rel.get("assets", []) if a.get("name", "").endswith(".dmg")]
+    if not assets:
+        continue
+    for a in assets:
+        if f"macos{macos_major}" in a["name"].lower():
+            print(a["browser_download_url"])
+            sys.exit(0)
+    for a in assets:
+        n = a["name"].lower()
+        if "intel" not in n and "x86" not in n:
+            print(a["browser_download_url"])
+            sys.exit(0)
+PY
+  )"
+  if [[ -n "$dmg_url" ]]; then
+    dmg_file="${tmp_dir}/oMLX.dmg"
+    mount_point="${tmp_dir}/mnt"
+    mkdir -p "$mount_point"
+    curl -fL --progress-bar "$dmg_url" -o "$dmg_file"
+    hdiutil attach "$dmg_file" -nobrowse -quiet -mountpoint "$mount_point"
+    if [[ -d "${mount_point}/oMLX.app" ]]; then
+      pkill -x "oMLX" 2>/dev/null || true
+      sleep 1
+      rm -rf "/Applications/oMLX.app"
+      cp -R "${mount_point}/oMLX.app" "/Applications/oMLX.app"
+      xattr -dr com.apple.quarantine "/Applications/oMLX.app" 2>/dev/null || true
+      hdiutil detach "$mount_point" -quiet || true
+      rm -rf "$tmp_dir"
+      log_ok "Zainstalowano /Applications/oMLX.app"
+      return 0
+    fi
+    hdiutil detach "$mount_point" -quiet || true
+  fi
+  rm -rf "$tmp_dir"
+  log_warn "Fallback: instaluję oMLX przez Homebrew..."
+  brew tap jundot/omlx https://github.com/jundot/omlx
+  brew install jundot/omlx/omlx
+}
+
+install_hermes() {
+  if command -v hermes >/dev/null 2>&1 && [[ "$REINSTALL_APPS" -eq 0 ]]; then
+    log_ok "Hermes Agent już zainstalowany: $(hermes --version 2>/dev/null | head -n1 || command -v hermes)"
+    return 0
+  fi
+  log_ok "Instaluję Hermes Agent (NousResearch/hermes-agent)..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash${RESET}\n"
+    return 0
+  fi
+  curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
+  log_ok "Hermes Agent zainstalowany."
+}
+
+install_opencode() {
+  if command -v opencode >/dev/null 2>&1 && [[ "$REINSTALL_APPS" -eq 0 ]]; then
+    log_ok "OpenCode CLI już zainstalowany: $(opencode --version 2>/dev/null | head -n1 || command -v opencode)"
+    return 0
+  fi
+  log_ok "Instaluję OpenCode CLI (https://opencode.ai/install)..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] curl -fsSL https://opencode.ai/install | bash${RESET}\n"
+    return 0
+  fi
+  curl -fsSL https://opencode.ai/install | bash
+  log_ok "OpenCode CLI zainstalowany."
+}
+
+SPLASH_BIN="/opt/homebrew/bin/splash-m1"
+if [[ "$IS_M1_OR_M2" -eq 0 && ! -x "$SPLASH_BIN" ]]; then
+  SPLASH_BIN="/opt/homebrew/bin/splash"
+fi
+
+if [[ "$SKIP_APPS" -eq 1 ]]; then
+  log_warn "Pomijam instalację aplikacji (--skip-apps)."
+else
+  install_homebrew
+  install_splash_engine
+  install_splash_gui
+  install_omlx_app
+  install_hermes
+  install_opencode
+fi
+
+# ==============================================================================
+# KROK 3: Wybór katalogu modeli (istniejącego lub docelowego)
+# ==============================================================================
+log_step "3/6 Wybór katalogu modeli"
+
+if [[ -z "$MODELS_DIR" ]]; then
+  if [[ "$NON_INTERACTIVE" -eq 1 || "$DRY_RUN" -eq 1 ]]; then
+    MODELS_DIR="$DEFAULT_MODELS_DIR"
+  else
+    printf "Podaj katalog, w którym znajdują się (lub mają być pobrane) modele\n"
+    printf "  [Enter = %s]: " "$DEFAULT_MODELS_DIR"
+    read -r user_models_dir || true
+    MODELS_DIR="${user_models_dir:-$DEFAULT_MODELS_DIR}"
+  fi
+fi
+
+# Rozwiń ~ na $HOME
+MODELS_DIR="${MODELS_DIR/#\~/$HOME}"
+if [[ "$DRY_RUN" -eq 0 ]]; then
+  mkdir -p "$MODELS_DIR"
+fi
+log_ok "Katalog modeli: ${MODELS_DIR}"
+
+# ==============================================================================
+# KROK 4: Propozycja TOP 5 najlepszych modeli (pokrycie wszystkich 7 ról projektu)
+# ==============================================================================
+log_step "4/6 TOP 5 najlepszych modeli — pokrycie wszystkich 7 ról projektu"
+
+# Definicja TOP 5 (spójna z HowTo_JakUzywac.md i GEMINI.md):
+#   1) Qwen4-35B-A3B-oQ8e-mtp            — Lider 1M, Programista (build), Web Dev, DevOps, Zwykły Użytkownik + Looped T=3
+#   2) Qwen3.8-Flash-Next-oQ6e-mtp       — Architekt / Planner (Plan->Build), Programista, DevOps (lub na <160GB RAM: Inkling-2-Mini)
+#   3) Huihui-Qwen4-35B-A3B-abliterated  — Security Manager (Uncensored 8-bit VLM 1M) + Looped T=3 (4/4 PASS)
+#   4) UI-Venus-1.5-30B-A3B-qx86-hi-mlx  — UI Designer (UX, WCAG, makiety) & Web Developer (Screenshot-to-Code)
+#   5) Unlimited-OCR-2-8bit              — Sekretarka Biura (OCR faktur/PDF/tabel <PAGE><BLOCK>, 170 tok/s)
+
+M1_REPO="mlx-community/Qwen4-35B-A3B-oQ8e-mtp"
+M1_NAME="Qwen4-35B-A3B-oQ8e-mtp"
+M1_RAM="~59 GB"
+M1_ROLES="Programista (build) · Web Dev · DevOps (1M) · Zwykły Użytkownik [+Splash Looped T=3]"
+
+if (( MEM_GB >= 160 )); then
+  M2_REPO="Jundot/Qwen3.8-Flash-Next-oQ6e-mtp"
+  M2_NAME="Qwen3.8-Flash-Next-oQ6e-mtp"
+  M2_RAM="~141 GB"
+  M2_ROLES="Architekt & Planner (agents.plan w OpenCode) · Programista · DevOps"
+else
+  M2_REPO="mlx-community/Inkling-2-Mini-oQ4e-mtp"
+  M2_NAME="Inkling-2-Mini-oQ4e-mtp"
+  M2_RAM="~16 GB"
+  M2_ROLES="Lekki Architekt / Szybki Agent (dopasowany do ${MEM_GB} GB RAM, 3/3 PASS)"
+fi
+
+if (( MEM_GB >= 90 )); then
+  M3_REPO="mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp"
+  M3_NAME="Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp"
+  M3_RAM="~59 GB"
+  M3_ROLES="Security Manager (Uncensored 8-bit VLM 1M) [+Splash Looped T=3 4/4 PASS]"
+else
+  M3_REPO="dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
+  M3_NAME="Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
+  M3_RAM="~34 GB"
+  M3_ROLES="Security Manager (Uncensored 4-bit VLM 1M, 178 tok/s) [+Splash Looped T=3]"
+fi
+
+M4_REPO="nightmedia/UI-Venus-1.5-30B-A3B-qx86-hi-mlx"
+M4_NAME="UI-Venus-1.5-30B-A3B-qx86-hi-mlx"
+M4_RAM="~30 GB"
+M4_ROLES="UI Designer (audyt UX/WCAG/makiety) · Web Developer (Screenshot-to-Code)"
+
+M5_REPO="mlx-community/Unlimited-OCR-2-8bit"
+M5_NAME="Unlimited-OCR-2-8bit"
+M5_RAM="~3.7 GB"
+M5_ROLES="Sekretarka Biura (OCR v2 faktur, PDF, tabele <PAGE><BLOCK>, 170 tok/s)"
+
+# Dodatki automatyczne pod Qwen4 (drafter DFlash2 + adapter Looped T=3/T=2)
+DFLASH_QWEN4_REPO="incoai/Qwen4-35B-A3B-DFlash2"
+LOOP_QWEN4_REPO="sliderforthewin/Looped-Qwen4-35B-A3B"
+
+model_status_badge() {
+  local repo="$1"
+  if [[ -f "${MODELS_DIR}/${repo}/config.json" ]]; then
+    printf "${GREEN}[NA DYSKU]${RESET}"
+  else
+    printf "${YELLOW}[DO POBRANIA]${RESET}"
+  fi
+}
+
+echo ""
+printf "${BOLD}Proponowane TOP 5 modeli (odzwierciedlenie wszystkich 7 ról z HowTo_JakUzywac.md):${RESET}\n"
+printf "  ${BOLD}1)${RESET} %-58s (%-7s) %b\n     ${DIM}↳ %s${RESET}\n" "$M1_REPO" "$M1_RAM" "$(model_status_badge "$M1_REPO")" "$M1_ROLES"
+printf "  ${BOLD}2)${RESET} %-58s (%-7s) %b\n     ${DIM}↳ %s${RESET}\n" "$M2_REPO" "$M2_RAM" "$(model_status_badge "$M2_REPO")" "$M2_ROLES"
+printf "  ${BOLD}3)${RESET} %-58s (%-7s) %b\n     ${DIM}↳ %s${RESET}\n" "$M3_REPO" "$M3_RAM" "$(model_status_badge "$M3_REPO")" "$M3_ROLES"
+printf "  ${BOLD}4)${RESET} %-58s (%-7s) %b\n     ${DIM}↳ %s${RESET}\n" "$M4_REPO" "$M4_RAM" "$(model_status_badge "$M4_REPO")" "$M4_ROLES"
+printf "  ${BOLD}5)${RESET} %-58s (%-7s) %b\n     ${DIM}↳ %s${RESET}\n" "$M5_REPO" "$M5_RAM" "$(model_status_badge "$M5_REPO")" "$M5_ROLES"
+printf "  ${DIM}+ przy wyborze Qwen4 (1 lub 3) automatycznie dołączany jest drafter %s (~0.8 GB) oraz adapter %s (~0.35 GB).${RESET}\n\n" "$DFLASH_QWEN4_REPO" "$LOOP_QWEN4_REPO"
+
+if [[ "$SKIP_DOWNLOAD" -eq 1 ]]; then
+  SELECT_ARG="none"
+  log_warn "Pomijam pobieranie modeli (--skip-download). Skonfiguruję modele już obecne w ${MODELS_DIR}."
+elif [[ -z "$SELECT_ARG" ]]; then
+  if [[ "$NON_INTERACTIVE" -eq 1 || "$DRY_RUN" -eq 1 ]]; then
+    SELECT_ARG="all"
+  else
+    printf "Które modele pobrać? Wpisz np. 'all', '1,3,5' lub 'none' (pomiń pobieranie) [all]: "
+    read -r user_select || true
+    SELECT_ARG="${user_select:-all}"
+  fi
+fi
+
+SELECTED_REPOS=()
+case "$SELECT_ARG" in
+  none|NONE|0|"")
+    log_ok "Wybrano: bez pobierania nowych modeli."
+    ;;
+  all|ALL)
+    SELECTED_REPOS=("$M1_REPO" "$M2_REPO" "$M3_REPO" "$M4_REPO" "$M5_REPO")
+    ;;
+  *)
+    IFS=',' read -ra PICKS <<< "$SELECT_ARG"
+    for p in "${PICKS[@]}"; do
+      p="$(echo "$p" | tr -d ' ')"
+      case "$p" in
+        1) SELECTED_REPOS+=("$M1_REPO") ;;
+        2) SELECTED_REPOS+=("$M2_REPO") ;;
+        3) SELECTED_REPOS+=("$M3_REPO") ;;
+        4) SELECTED_REPOS+=("$M4_REPO") ;;
+        5) SELECTED_REPOS+=("$M5_REPO") ;;
+        *) log_warn "Ignoruję nieznany numer wyboru: $p" ;;
+      esac
+    done
+    ;;
+esac
+
+# Jeśli wybrano którykolwiek Qwen4 (lub już leży na dysku), dołącz drafter DFlash2 + adapter Looped-Qwen4
+NEED_QWEN4_EXTRAS=0
+for r in ${SELECTED_REPOS[@]+"${SELECTED_REPOS[@]}"}; do
+  if [[ "$r" == *Qwen4* ]]; then
+    NEED_QWEN4_EXTRAS=1
+  fi
+done
+if [[ "$NEED_QWEN4_EXTRAS" -eq 1 ]]; then
+  SELECTED_REPOS+=("$DFLASH_QWEN4_REPO" "$LOOP_QWEN4_REPO")
+fi
+
+ensure_hf_cli() {
+  if command -v hf >/dev/null 2>&1; then
+    echo "hf"
+    return 0
+  fi
+  if command -v huggingface-cli >/dev/null 2>&1; then
+    echo "huggingface-cli"
+    return 0
+  fi
+  local venv_dir="${HOME}/.omlx/tools/hf-venv"
+  if [[ -x "${venv_dir}/bin/hf" ]]; then
+    echo "${venv_dir}/bin/hf"
+    return 0
+  fi
+  mkdir -p "${HOME}/.omlx/tools"
+  python3 -m venv "$venv_dir"
+  "${venv_dir}/bin/pip" install --quiet --upgrade pip
+  "${venv_dir}/bin/pip" install --quiet "huggingface_hub[hf_xet]"
+  if [[ -x "${venv_dir}/bin/hf" ]]; then
+    echo "${venv_dir}/bin/hf"
+  else
+    echo "${venv_dir}/bin/huggingface-cli"
+  fi
+}
+
+if [[ "${#SELECTED_REPOS[@]}" -gt 0 ]]; then
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] Pobrane zostałyby repozytoria HF do %s:${RESET}\n" "$MODELS_DIR"
+    for r in "${SELECTED_REPOS[@]}"; do
+      printf "${DIM}  - %s${RESET}\n" "$r"
+    done
+  else
+    HF_BIN="$(ensure_hf_cli)"
+    for r in "${SELECTED_REPOS[@]}"; do
+      dst="${MODELS_DIR}/${r}"
+      if [[ -f "${dst}/config.json" || -f "${dst}/mlx/default_t3/loop_adapter_mlx.json" ]]; then
+        log_ok "Już obecny na dysku (pomijam): ${r}"
+      else
+        mkdir -p "$(dirname "$dst")"
+        log_ok "Pobieram (z wznawianiem): ${r} → ${dst}"
+        "$HF_BIN" download "$r" --local-dir "$dst"
+      fi
+    done
+  fi
+fi
+
+# Zapewnienie tokenizer-compat dla lokalnych Qwen4 (wymagane przez Splash 1.8+)
+patch_qwen4_tokenizer_compat() {
+  python3 - "$MODELS_DIR" "$DRY_RUN" <<'PY'
+import os, sys, shutil, urllib.request
+
+models_dir = sys.argv[1]
+dry_run = sys.argv[2] == "1"
+base_url = "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/main/tokenizer-compat"
+files = ["tokenizer.json", "tokenizer_config.json", "chat_template.jinja"]
+
+if not os.path.isdir(models_dir):
+    sys.exit(0)
+
+qwen4_dirs = []
+for root, dirs, filenames in os.walk(models_dir):
+    if "config.json" in filenames and "Qwen4-35B-A3B" in root and "DFlash" not in root and "Dflash" not in root and "Looped" not in root:
+        qwen4_dirs.append(root)
+        dirs[:] = []
+
+for d in qwen4_dirs:
+    needs = (not os.path.exists(os.path.join(d, "tokenizer.json"))) or (not os.path.exists(os.path.join(d, "chat_template.jinja")))
+    if not needs:
+        continue
+    if dry_run:
+        print(f"[DRY-RUN] Wgranie tokenizer-compat dla {d}")
+        continue
+    print(f"[OK] Wgrywam oficjalny tokenizer-compat Qwen4 do: {d}")
+    tc = os.path.join(d, "tokenizer_config.json")
+    bak = os.path.join(d, ".tokenizer_config.json.orig-qwen4")
+    if os.path.exists(tc) and not os.path.exists(bak):
+        shutil.copy2(tc, bak)
+    for fname in files:
+        data = urllib.request.urlopen(f"{base_url}/{fname}", timeout=30).read()
+        with open(os.path.join(d, fname), "wb") as f:
+            f.write(data)
+PY
+}
+patch_qwen4_tokenizer_compat
+
+# ==============================================================================
+# KROK 5: Automatyczna konfiguracja oMLX, Splash/SplashControl, Hermesa i OpenCode
+# ==============================================================================
+log_step "5/6 Konfiguracja oMLX (:8000), Splash/SplashControl (:8001), Hermesa i OpenCode"
+
+if [[ "$DRY_RUN" -eq 1 ]]; then
+  printf "${DIM}[DRY-RUN] Konfiguracja:${RESET}\n"
+  printf "${DIM}  - ~/.omlx/{settings.json,model_settings.json,model_profiles.json} (model_dir=%s, max_mem=%s, port=%s)${RESET}\n" "$MODELS_DIR" "$OMLX_MAX_MEM" "$OMLX_PORT"
+  printf "${DIM}  - ~/Library/Application Support/SplashControl/splash-control-config.json (port=%s, splashPath=%s, maxMemory=%s, loopAdapter=qwen4-t3)${RESET}\n" "$SPLASH_PORT" "$SPLASH_BIN" "$SPLASH_MAX_MEM"
+  printf "${DIM}  - ~/.cache/huggingface/hub/ bezkopiowe symlinki Qwen4 + incoai DFlash2${RESET}\n"
+  printf "${DIM}  - ~/.hermes/{config.yaml,.env} (providers.omlx :%s + providers.splash :%s)${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
+  printf "${DIM}  - ~/.config/opencode/opencode.json (provider.omlx :%s + provider.splash_loop :%s + agents plan/build)${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
+else
+  CFG_PYTHON="python3"
+  if [[ -x "${HOME}/.hermes/hermes-agent/venv/bin/python3" ]]; then
+    CFG_PYTHON="${HOME}/.hermes/hermes-agent/venv/bin/python3"
+  fi
+  "$CFG_PYTHON" - "$SCRIPT_DIR" "$MODELS_DIR" "$OMLX_MAX_MEM" "$SPLASH_MAX_MEM" "$SPLASH_BIN" "$OMLX_PORT" "$SPLASH_PORT" <<'PY'
+import json, os, pathlib, re, secrets, shutil, sys
+
+repo_dir = pathlib.Path(sys.argv[1])
+models_dir = pathlib.Path(sys.argv[2])
+omlx_max_mem = sys.argv[3]
+splash_max_mem = sys.argv[4]
+splash_bin = sys.argv[5]
+omlx_port = int(sys.argv[6])
+splash_port = int(sys.argv[7])
+home = pathlib.Path.home()
+
+# ------------------------------------------------------------------
+# 5.0 Wykryj wszystkie modele obecne w MODELS_DIR
+# ------------------------------------------------------------------
+found_models = {}  # folder_name -> {"owner_repo": ..., "path": Path}
+for owner_dir in sorted(models_dir.iterdir()) if models_dir.is_dir() else []:
+    if not owner_dir.is_dir() or owner_dir.name.startswith("."):
+        continue
+    # Przypadek: models_dir/owner/model/config.json
+    if (owner_dir / "config.json").is_file():
+        found_models[owner_dir.name] = {"owner_repo": owner_dir.name, "path": owner_dir}
+        continue
+    for m_dir in sorted(owner_dir.iterdir()):
+        if not m_dir.is_dir() or m_dir.name.startswith("."):
+            continue
+        if (m_dir / "config.json").is_file():
+            found_models[m_dir.name] = {
+                "owner_repo": f"{owner_dir.name}/{m_dir.name}",
+                "path": m_dir,
+            }
+
+# Wyklucz pomocnicze draftery z list czatowych
+draft_markers = ("dflash", "dspark", "looped-qwen4")
+chat_model_names = [
+    name for name in found_models
+    if not any(mk in name.lower() for mk in draft_markers)
+]
+print(f"[OK] Wykryto {len(chat_model_names)} modeli czatowych/VLM w {models_dir}")
+
+# Znajdź drafter Qwen4 i adapter Looped-Qwen4 w MODELS_DIR
+dflash_qwen4_path = None
+for cand in ("incoai/Qwen4-35B-A3B-DFlash2", "RadixArk/Qwen4-35B-A3B-Dflash2"):
+    p = models_dir / cand
+    if p.is_dir():
+        dflash_qwen4_path = str(p)
+        break
+
+loop_base = models_dir / "sliderforthewin" / "Looped-Qwen4-35B-A3B" / "mlx"
+
+# ------------------------------------------------------------------
+# 5.1 Zarządzanie kluczem API (bez wycieku w repo; zachowanie istniejącego)
+# ------------------------------------------------------------------
+omlx_dir = home / ".omlx"
+omlx_dir.mkdir(parents=True, exist_ok=True)
+hermes_dir = home / ".hermes"
+hermes_dir.mkdir(parents=True, exist_ok=True)
+
+api_key = ""
+omlx_settings_dst = omlx_dir / "settings.json"
+if omlx_settings_dst.exists():
+    try:
+        api_key = json.loads(omlx_settings_dst.read_text()).get("auth", {}).get("api_key", "")
+    except Exception:
+        api_key = ""
+if not api_key or api_key.startswith("YOUR_"):
+    env_p = hermes_dir / ".env"
+    if env_p.exists():
+        for line in env_p.read_text().splitlines():
+            if line.startswith("OMLX_API_KEY="):
+                val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                if val and not val.startswith("YOUR_"):
+                    api_key = val
+                    break
+if not api_key or api_key.startswith("YOUR_"):
+    api_key = "sk-omlx-" + secrets.token_hex(24)
+
+# Zapisz OMLX_API_KEY do ~/.hermes/.env (zachowując pozostałe zmienne)
+hermes_env = hermes_dir / ".env"
+env_lines = hermes_env.read_text().splitlines() if hermes_env.exists() else []
+updated_env = False
+for i, line in enumerate(env_lines):
+    if line.startswith("OMLX_API_KEY="):
+        env_lines[i] = f"OMLX_API_KEY={api_key}"
+        updated_env = True
+        break
+if not updated_env:
+    env_lines.append(f"OMLX_API_KEY={api_key}")
+hermes_env.write_text("\n".join(env_lines) + "\n")
+os.chmod(hermes_env, 0o600)
+
+# ------------------------------------------------------------------
+# 5.2 Konfiguracja oMLX (~/.omlx/settings.json, model_settings.json, model_profiles.json)
+# ------------------------------------------------------------------
+src_settings = json.loads((repo_dir / "settings.json").read_text())
+src_settings["model_dir"] = str(models_dir)
+src_settings.setdefault("server", {})["port"] = omlx_port
+src_settings.setdefault("memory", {})["max_model_memory"] = omlx_max_mem
+src_settings.setdefault("auth", {})["api_key"] = api_key
+omlx_settings_dst.write_text(json.dumps(src_settings, indent=2, ensure_ascii=False) + "\n")
+
+if (repo_dir / "model_profiles.json").exists():
+    shutil.copy2(repo_dir / "model_profiles.json", omlx_dir / "model_profiles.json")
+
+repo_ms = json.loads((repo_dir / "model_settings.variant1-single-model.json").read_text())
+repo_models_map = repo_ms.get("models", {})
+out_models_map = {}
+
+# Zachowaj ustawienia z repo dla modeli wykrytych w MODELS_DIR (lub wszystkie jeśli MODELS_DIR pusty)
+target_names = chat_model_names if chat_model_names else list(repo_models_map.keys())
+for mname in target_names:
+    if mname in repo_models_map:
+        entry = json.loads(json.dumps(repo_models_map[mname]))
+        if "Qwen4-35B-A3B" in mname and dflash_qwen4_path:
+            entry["dflash_draft_model"] = dflash_qwen4_path
+        out_models_map[mname] = entry
+
+# Ustaw is_default na najlepszy dostępny model
+preferred_defaults = [
+    "Qwen4-35B-A3B-oQ8e-mtp",
+    "Qwen3.8-Flash-Next-oQ5e-mtp",
+    "Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp",
+    "Qwen4-35B-A3B-Uncensored-oQ4e-mtp",
+    "Inkling-2-Mini-oQ4e-mtp",
+]
+chosen_default = None
+for cand in preferred_defaults:
+    if cand in out_models_map:
+        chosen_default = cand
+        break
+if not chosen_default and out_models_map:
+    chosen_default = next(iter(out_models_map))
+
+for k, v in out_models_map.items():
+    v["is_default"] = (k == chosen_default)
+
+repo_ms["models"] = out_models_map
+(omlx_dir / "model_settings.json").write_text(json.dumps(repo_ms, indent=2, ensure_ascii=False) + "\n")
+print(f"[OK] oMLX skonfigurowany (~/.omlx/): {len(out_models_map)} modeli, domyślny={chosen_default}, port={omlx_port}")
+
+# ------------------------------------------------------------------
+# 5.3 Konfiguracja Splash & SplashControl GUI (port 8001 + HF symlinki)
+# ------------------------------------------------------------------
+sc_dir = home / "Library" / "Application Support" / "SplashControl"
+sc_dir.mkdir(parents=True, exist_ok=True)
+la_dir = sc_dir / "loop-adapters"
+la_dir.mkdir(parents=True, exist_ok=True)
+
+t3_link = la_dir / "qwen4-t3"
+if (loop_base / "default_t3").is_dir():
+    for alias, sub in (("qwen4-t3", "default_t3"), ("qwen4-t2", "default_t2")):
+        src = loop_base / sub
+        dst = la_dir / alias
+        if src.is_dir():
+            if dst.is_symlink() or dst.exists():
+                dst.unlink()
+            dst.symlink_to(src)
+
+# Bezkopiowe snapshoty HF cache dla wszystkich lokalnych Qwen4 + incoai DFlash2
+hub_dir = home / ".cache" / "huggingface" / "hub"
+hub_dir.mkdir(parents=True, exist_ok=True)
+
+qwen4_splash_entries = []  # list of (splash_id, path, language_only)
+for mname, info in found_models.items():
+    if "Qwen4-35B-A3B" in mname and not any(mk in mname.lower() for mk in draft_markers):
+        splash_id = info["owner_repo"]
+        lang_only = False
+        if mname == "Qwen4-35B-A3B-abliterated-MLX-43GB":
+            splash_id = "orcarouter/Qwen4-35B-A3B-abliterated-MLX"
+            lang_only = True
+        qwen4_splash_entries.append((splash_id, info["path"], lang_only))
+
+def link_hf_snapshot(repo_id: str, target_dir: pathlib.Path):
+    hub_name = "models--" + repo_id.replace("/", "--")
+    base = hub_dir / hub_name
+    refs_dir = base / "refs"
+    snaps_dir = base / "snapshots"
+    refs_dir.mkdir(parents=True, exist_ok=True)
+    snaps_dir.mkdir(parents=True, exist_ok=True)
+    ref_main = refs_dir / "main"
+    rev = ref_main.read_text().strip() if ref_main.is_file() else ""
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+        rev = "1111111111111111111111111111111111111111"
+        ref_main.write_text(rev)
+    snap = snaps_dir / rev
+    if snap.is_symlink():
+        snap.unlink()
+    snap.mkdir(parents=True, exist_ok=True)
+    for item in target_dir.iterdir():
+        if item.name.startswith("."):
+            continue
+        dst = snap / item.name
+        if dst.is_symlink():
+            dst.unlink()
+        if not dst.exists():
+            dst.symlink_to(item)
+
+for sid, mpath, _ in qwen4_splash_entries:
+    link_hf_snapshot(sid, mpath)
+if dflash_qwen4_path and "incoai" in dflash_qwen4_path:
+    link_hf_snapshot("incoai/Qwen4-35B-A3B-DFlash2", pathlib.Path(dflash_qwen4_path))
+
+sc_cfg_path = sc_dir / "splash-control-config.json"
+sc_cfg = json.loads(sc_cfg_path.read_text()) if sc_cfg_path.exists() else {}
+primary_splash_model = qwen4_splash_entries[0][0] if qwen4_splash_entries else "mlx-community/Qwen4-35B-A3B-oQ8e-mtp"
+for sid, _, _ in qwen4_splash_entries:
+    if sid == "mlx-community/Qwen4-35B-A3B-oQ8e-mtp":
+        primary_splash_model = sid
+        break
+
+sc_cfg.update({
+    "port": splash_port,
+    "splashPath": splash_bin,
+    "model": primary_splash_model,
+    "announceServedName": False,
+    "maxContext": "1M",
+    "maxMemory": splash_max_mem,
+    "maxCacheDisk": "16G",
+    "kvFormat": "int8",
+    "strictThinking": True,
+    "loopAdapterEnabled": t3_link.exists(),
+    "loopAdapter": str(t3_link) if t3_link.exists() else "",
+    "extraArgs": "--offline",
+    "stopOnQuit": True,
+    "showTrayTps": True,
+})
+profiles = sc_cfg.setdefault("profilesByModel", {})
+for sid, _, lang_only in qwen4_splash_entries:
+    profiles[sid] = {
+        "computeMode": "balanced",
+        "id": "auto",
+        "kvFormat": "int8",
+        "languageOnly": lang_only,
+        "loopAdapter": str(t3_link) if t3_link.exists() else "",
+        "loopAdapterEnabled": t3_link.exists(),
+    }
+sc_cfg_path.write_text(json.dumps(sc_cfg, indent=2) + "\n")
+print(f"[OK] SplashControl GUI skonfigurowane (port={splash_port}, {len(qwen4_splash_entries)} wariantów Qwen4, loop={t3_link.exists()})")
+
+# ------------------------------------------------------------------
+# 5.4 Konfiguracja Hermes Agent (~/.hermes/config.yaml)
+# ------------------------------------------------------------------
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+src_hermes_path = repo_dir / "config.variant1-single-model.yaml"
+if yaml is not None and src_hermes_path.exists():
+    hcfg = yaml.safe_load(src_hermes_path.read_text())
+    hcfg.setdefault("model", {})["default"] = chosen_default or hcfg["model"]["default"]
+    hcfg["model"]["base_url"] = f"http://127.0.0.1:{omlx_port}/v1"
+
+    omlx_p = hcfg.setdefault("providers", {}).setdefault("omlx", {})
+    omlx_p["base_url"] = f"http://127.0.0.1:{omlx_port}/v1"
+    omlx_p["default_model"] = hcfg["model"]["default"]
+    if chat_model_names:
+        repo_h_models = omlx_p.get("models", {})
+        filtered = {}
+        for m in chat_model_names:
+            if m in repo_h_models:
+                filtered[m] = repo_h_models[m]
+            else:
+                filtered[m] = {"context_window": 262144, "context_length": 262144, "max_tokens": 32768}
+        if filtered:
+            omlx_p["models"] = filtered
+
+    splash_models_h = {}
+    for sid, _, lang_only in qwen4_splash_entries:
+        entry = {"context_window": 1048576, "context_length": 1048576, "max_tokens": 32768}
+        if not lang_only:
+            entry["supports_vision"] = True
+        splash_models_h[sid] = entry
+    if splash_models_h:
+        hcfg["providers"]["splash"] = {
+            "name": "Splash",
+            "base_url": f"http://127.0.0.1:{splash_port}/v1",
+            "api_key": "local",
+            "api_mode": "chat_completions",
+            "default_model": primary_splash_model,
+            "models": splash_models_h,
+        }
+    (hermes_dir / "config.yaml").write_text(yaml.safe_dump(hcfg, sort_keys=False, allow_unicode=True))
+    print(f"[OK] Hermes skonfigurowany (~/.hermes/config.yaml): omlx={len(omlx_p.get('models', {}))}, splash={len(splash_models_h)}")
+else:
+    shutil.copy2(src_hermes_path, hermes_dir / "config.yaml")
+    print("[OK] Hermes skonfigurowany (skopiowano szablon config.variant1-single-model.yaml).")
+
+# ------------------------------------------------------------------
+# 5.5 Konfiguracja OpenCode (~/.config/opencode/opencode.json)
+# ------------------------------------------------------------------
+oc_dir = home / ".config" / "opencode"
+oc_dir.mkdir(parents=True, exist_ok=True)
+
+# Słownik znanych metadanych modeli (uzupełniany dla dowolnych wykrytych modeli)
+known_oc_models = {
+    "Qwen4-35B-A3B-oQ8e-mtp": ("Qwen4-35B-A3B-oQ8e-mtp (Qwen 4 · 8-bit · 1M · DFlash2 · VLM)", ["text", "image"], 1048576, 32768),
+    "Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp": ("Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp (Qwen 4 · Abliterated 8-bit · 1M · VLM)", ["text", "image"], 1048576, 32768),
+    "Qwen4-35B-A3B-Uncensored-oQ4e-mtp": ("Qwen4-35B-A3B-Uncensored-oQ4e-mtp (Qwen 4 · Uncensored 4-bit · 1M · VLM)", ["text", "image"], 1048576, 32768),
+    "Qwen4-35B-A3B-abliterated-MLX-43GB": ("Qwen4-35B-A3B-abliterated-MLX-43GB (Qwen 4 · Abliterated 5/6/8-bit · 1M)", ["text"], 1048576, 32768),
+    "Qwen3.8-Flash-Next-oQ6e-mtp": ("Qwen3.8-Flash-Next-oQ6e-mtp (Qwen 3.8 Flash · 6-bit · Planner · VLM)", ["text", "image"], 262144, 32768),
+    "Qwen3.8-Flash-Next-oQ5e-mtp": ("Qwen3.8-Flash-Next-oQ5e-mtp (Qwen 3.8 Flash · 5-bit · MTP · VLM)", ["text", "image"], 262144, 32768),
+    "Inkling-2-Mini-oQ4e-mtp": ("Inkling-2-Mini-oQ4e-mtp (Inkling 2 Mini · 4-bit · DFlash2 · VLM)", ["text", "image"], 262144, 32768),
+    "UI-Venus-1.5-30B-A3B-qx86-hi-mlx": ("UI-Venus-1.5-30B-A3B-qx86-hi-mlx (UI Designer & GUI · VLM)", ["text", "image"], 262144, 16384),
+    "Unlimited-OCR-2-8bit": ("Unlimited-OCR-2-8bit (OCR v2 · faktury & tabele · 128k)", ["text", "image"], 131072, 8192),
+    "GLM-OCR-8bit": ("GLM-OCR-8bit (Lekki OCR v2 · 1.5 GB · 128k)", ["text", "image"], 131072, 8192),
+}
+
+oc_omlx_models = {}
+for m in (chat_model_names if chat_model_names else list(known_oc_models.keys())[:5]):
+    if m in known_oc_models:
+        label, mods, ctx, out = known_oc_models[m]
+    else:
+        label, mods, ctx, out = (m, ["text"], 262144, 32768)
+    oc_omlx_models[m] = {
+        "name": label,
+        "modalities": {"input": mods, "output": ["text"]},
+        "limit": {"context": ctx, "output": out},
+    }
+
+oc_splash_models = {}
+for sid, _, lang_only in qwen4_splash_entries:
+    oc_splash_models[sid] = {
+        "name": f"Looped {sid.split('/')[-1]} (T=3 · 72L · 1M · DFlash2)",
+        "modalities": {"input": ["text"] if lang_only else ["text", "image"], "output": ["text"]},
+        "limit": {"context": 1048576, "output": 32768},
+    }
+
+plan_model = "omlx/Qwen3.8-Flash-Next-oQ6e-mtp" if "Qwen3.8-Flash-Next-oQ6e-mtp" in oc_omlx_models else f"omlx/{chosen_default}"
+build_model = f"omlx/{chosen_default}" if chosen_default else f"omlx/{next(iter(oc_omlx_models))}"
+
+oc_cfg = {
+    "$schema": "https://opencode.ai/config.json",
+    "provider": {
+        "omlx": {
+            "npm": "@ai-sdk/openai-compatible",
+            "name": "oMLX",
+            "options": {
+                "baseURL": f"http://127.0.0.1:{omlx_port}/v1",
+                "apiKey": api_key,
+            },
+            "models": oc_omlx_models,
+        }
+    },
+    "model": build_model,
+    "agents": {
+        "plan": {
+            "model": plan_model,
+            "system": (
+                "You are the architectural planner preparing an unambiguous execution blueprint "
+                "for a fast local executor model (Qwen4-35B-A3B, 1M context). Always inspect the actual "
+                "repository files before proposing changes. Specify exact file paths, target symbols, "
+                "invariants, explicit Non-Goals, ordered steps, and verification commands."
+            ),
+        },
+        "build": {
+            "model": build_model,
+        },
+    },
+}
+if oc_splash_models:
+    oc_cfg["provider"]["splash_loop"] = {
+        "npm": "@ai-sdk/openai-compatible",
+        "name": f"Splash Looped-Qwen4 (:{splash_port})",
+        "options": {
+            "baseURL": f"http://127.0.0.1:{splash_port}/v1",
+            "apiKey": "local",
+        },
+        "models": oc_splash_models,
+    }
+
+(oc_dir / "opencode.json").write_text(json.dumps(oc_cfg, indent=2, ensure_ascii=False) + "\n")
+print(f"[OK] OpenCode skonfigurowany (~/.config/opencode/opencode.json): omlx={len(oc_omlx_models)}, splash_loop={len(oc_splash_models)}")
+PY
+
+  # Rejestracja wykrytych modeli Qwen4 w ~/Library/Application Support/Splash/models/ dla GUI SplashControl
+  if [[ "$SKIP_SPLASH_REGISTER" -eq 0 && -x "$SPLASH_BIN" ]]; then
+    log_ok "Rejestruję lokalne modele Qwen4 w katalogu Splash GUI (manifesty SHA-256 --offline)..."
+    python3 - "$SPLASH_BIN" <<'PY'
+import json, os, pathlib, subprocess, time, sys
+
+splash_bin = sys.argv[1]
+sc_cfg = pathlib.Path.home() / "Library/Application Support/SplashControl/splash-control-config.json"
+splash_models = pathlib.Path.home() / "Library/Application Support/Splash/models"
+if not sc_cfg.exists():
+    sys.exit(0)
+profiles = json.loads(sc_cfg.read_text()).get("profilesByModel", {})
+for mid, pcfg in profiles.items():
+    if "Qwen4" not in mid:
+        continue
+    target_link = splash_models / mid
+    if target_link.exists():
+        continue
+    cmd = [splash_bin, "serve", "--model", mid, "--port", "8009", "--offline"]
+    if pcfg.get("languageOnly"):
+        cmd.append("--language-only")
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(180):
+        if target_link.exists() or proc.poll() is not None:
+            break
+        time.sleep(0.5)
+    try:
+        os.killpg(os.getpgid(proc.pid), 15)
+    except Exception:
+        pass
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        try:
+            os.killpg(os.getpgid(proc.pid), 9)
+        except Exception:
+            pass
+print("[OK] Rejestracja modeli w SplashControl zakończona.")
+PY
+  fi
+fi
+
+# ==============================================================================
+# KROK 6: Podsumowanie i komendy startowe
+# ==============================================================================
+log_step "6/6 Gotowe! Podsumowanie nowego środowiska"
+
+cat <<EOF
+
+  Katalog modeli:    ${MODELS_DIR}
+  oMLX Server:       /Applications/oMLX.app          → http://127.0.0.1:${OMLX_PORT}/v1 (RAM: ${OMLX_MAX_MEM})
+  Splash Engine:     ${SPLASH_BIN}
+  SplashControl GUI: /Applications/Splash.app        → http://127.0.0.1:${SPLASH_PORT}/v1 (RAM: ${SPLASH_MAX_MEM}, Looped T=3)
+  Hermes Agent:      ~/.hermes/config.yaml           → providers: omlx (:8000) + splash (:8001)
+  OpenCode CLI:      ~/.config/opencode/opencode.json → providers: omlx (:8000) + splash_loop (:8001)
+
+  Szybki start:
+    1) Uruchom serwer główny:   open -a /Applications/oMLX.app
+    2) (Opcjonalnie) Looped T=3: open -a /Applications/Splash.app   lub   ./run-looped-qwen4.sh official
+    3) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+    4) OpenCode (Plan→Build):   opencode
+
+EOF

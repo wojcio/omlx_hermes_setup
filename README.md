@@ -76,6 +76,18 @@ Repozytorium udostępnia dwa gotowe warianty konfiguracji:
    - Kompresor: `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.0-m1.1**)
    - *Ultraszybki (**80.5 tok/s** śr. / do **118.0 tok/s** decode na Splash M1), dedykowany model Splash z podziałem GPU/ANE (share 0.26), off-loop kompilacją Metal i akceleracją DFlash2 (3.6–5.8 tok/cykl) do podsumowań kontekstu współistniejący z modelem głównym.*
 
+### 🛠️ Instalacja nowego środowiska od zera: `install.sh`
+
+Na świeżym komputerze Mac (Apple Silicon) lub przy migracji na nowy dysk skrypt [`./install.sh`](install.sh) instaluje cały stack (**Splash / Splash M1**, **SplashControl GUI :8001**, **oMLX :8000**, **Hermes Agent**, **OpenCode**), pyta o katalog modeli, proponuje **TOP 5 modeli pokrywających wszystkie 7 ról z [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md)** (z auto-dopasowaniem do ilości RAM i automatycznym pobraniem draftera `incoai` + adaptera `Looped-Qwen4` `T=3`) oraz konfiguruje wszystkie 4 narzędzia:
+
+```bash
+# Pełny kreator interaktywny (tylko na nowym środowisku):
+./install.sh
+
+# Bezpieczny podgląd planu bez zmian na dysku:
+./install.sh --dry-run
+```
+
 ### 🔄 Szybkie przełączanie wariantów:
 
 ```bash
