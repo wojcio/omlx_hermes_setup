@@ -78,7 +78,7 @@ Repozytorium udostępnia dwa gotowe warianty konfiguracji:
 
 ### 🛠️ Instalacja nowego środowiska od zera: `install.sh`
 
-Na świeżym komputerze Mac (Apple Silicon) lub przy migracji na nowy dysk skrypt [`./install.sh`](install.sh) instaluje cały stack (**Splash / Splash M1**, **SplashControl GUI :8001**, **oMLX :8000**, **Hermes Agent**, **OpenCode**), pyta o katalog modeli, proponuje **TOP 5 modeli pokrywających wszystkie 7 ról z [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md)** (z auto-dopasowaniem do ilości RAM i automatycznym pobraniem draftera `incoai` + adaptera `Looped-Qwen4` `T=3`) oraz konfiguruje wszystkie 4 narzędzia:
+Na świeżym komputerze Mac (Apple Silicon) lub przy migracji na nowy dysk skrypt [`./install.sh`](install.sh) instaluje cały stack (**Splash / Splash M1**, **SplashControl GUI :8001**, **oMLX :8000**, **Hermes Agent**, **OpenCode**, **Cherry Studio**), pyta o katalog modeli, proponuje **TOP 5 modeli pokrywających wszystkie 7 ról z [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md)** (z auto-dopasowaniem do ilości RAM i automatycznym pobraniem draftera `incoai` + adaptera `Looped-Qwen4` `T=3`) oraz konfiguruje wszystkie 5 narzędzi (w tym providery `oMLX :8000` i `Splash :8001` w Hermesie, OpenCode i Cherry Studio):
 
 ```bash
 # Pełny kreator interaktywny (tylko na nowym środowisku):

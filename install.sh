@@ -7,14 +7,15 @@
 #
 # Instaluje i konfiguruje cały stack:
 #   1. Splash (splash-m1 na M1/M2 lub incoai/tap/splash na M3/M4+)
-#   2. SplashControl GUI (/Applications/Splash.app) — na porcie 8001
-#   3. oMLX (/Applications/oMLX.app)                — na porcie 8000
-#   4. Hermes Agent (~/.local/bin/hermes)           — provider omlx (:8000) + splash (:8001)
-#   5. OpenCode CLI (~/.opencode/bin/opencode)      — provider omlx (:8000) + splash_loop (:8001)
+#   2. SplashControl GUI (/Applications/Splash.app)    — na porcie 8001
+#   3. oMLX (/Applications/oMLX.app)                   — na porcie 8000
+#   4. Hermes Agent (~/.local/bin/hermes)              — provider omlx (:8000) + splash (:8001)
+#   5. OpenCode CLI (~/.opencode/bin/opencode)         — provider omlx (:8000) + splash_loop (:8001)
+#   6. Cherry Studio (/Applications/Cherry Studio.app) — provider oMLX (:8000) + Splash (:8001)
 #
 # Następnie pyta o katalog modeli, proponuje TOP 5 najlepszych modeli
 # odwzorowujących wszystkie 7 ról z projektu (HowTo_JakUzywac.md) i automatycznie
-# konfiguruje oMLX, Splash/SplashControl, Hermesa oraz OpenCode.
+# konfiguruje oMLX, Splash/SplashControl, Hermesa, OpenCode oraz Cherry Studio.
 # ==============================================================================
 
 set -euo pipefail
@@ -28,6 +29,7 @@ SELECT_ARG=""
 SKIP_APPS=0
 SKIP_DOWNLOAD=0
 SKIP_SPLASH_REGISTER=0
+SKIP_CHERRY=0
 REINSTALL_APPS=0
 DRY_RUN=0
 NON_INTERACTIVE=0
@@ -54,7 +56,7 @@ usage() {
 Użycie: ./install.sh [opcje]
 
 Skrypt do stawiania nowego środowiska:
-  Splash + SplashControl GUI (:8001) + oMLX (:8000) + Hermes Agent + OpenCode
+  Splash + SplashControl GUI (:8001) + oMLX (:8000) + Hermes Agent + OpenCode + Cherry Studio
   oraz automatycznej konfiguracji Top 5 modeli pokrywających wszystkie 7 ról projektu.
 
 Opcje:
@@ -63,7 +65,8 @@ Opcje:
   --skip-apps              Pomija instalację aplikacji (tylko modele + konfiguracja)
   --skip-download          Pomija pobieranie modeli z Hugging Face (konfiguruje obecne)
   --skip-splash-register   Pomija jednorazową rejestrację SHA-256 modeli w Splash GUI
-  --reinstall              Wymusza ponowną instalację/aktualizację wszystkich 5 narzędzi
+  --skip-cherry            Pomija wstrzyknięcie providerów (CDP) do aplikacji Cherry Studio
+  --reinstall              Wymusza ponowną instalację/aktualizację wszystkich 6 narzędzi
   --yes                    Tryb bez interakcji (używa domyślnych/podanych flag)
   --dry-run                Symulacja planu instalacji bez zapisywania zmian na dysku
   -h, --help               Wyświetla tę pomoc
@@ -83,6 +86,7 @@ while [[ $# -gt 0 ]]; do
     --skip-apps)            SKIP_APPS=1; shift ;;
     --skip-download)        SKIP_DOWNLOAD=1; shift ;;
     --skip-splash-register) SKIP_SPLASH_REGISTER=1; shift ;;
+    --skip-cherry)          SKIP_CHERRY=1; shift ;;
     --reinstall)            REINSTALL_APPS=1; shift ;;
     --yes|-y)               NON_INTERACTIVE=1; shift ;;
     --dry-run)              DRY_RUN=1; shift ;;
@@ -158,9 +162,9 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
 fi
 
 # ==============================================================================
-# KROK 2: Instalacja 5 komponentów stacku (Homebrew, Splash, Splash GUI, oMLX, Hermes, OpenCode)
+# KROK 2: Instalacja 6 komponentów stacku (Homebrew, Splash, Splash GUI, oMLX, Hermes, OpenCode, Cherry Studio)
 # ==============================================================================
-log_step "2/6 Instalacja stacku (Splash, SplashControl GUI, oMLX, Hermes Agent, OpenCode)"
+log_step "2/6 Instalacja stacku (Splash, SplashControl GUI, oMLX, Hermes, OpenCode, Cherry Studio)"
 
 install_homebrew() {
   if command -v brew >/dev/null 2>&1; then
@@ -375,6 +379,27 @@ install_opencode() {
   log_ok "OpenCode CLI zainstalowany."
 }
 
+install_cherry_studio() {
+  if [[ -d "/Applications/Cherry Studio.app" && "$REINSTALL_APPS" -eq 0 ]]; then
+    local ver
+    ver="$(defaults read "/Applications/Cherry Studio.app/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo 'nieznana')"
+    log_ok "Cherry Studio już zainstalowane (/Applications/Cherry Studio.app, v${ver})."
+    return 0
+  fi
+  log_ok "Instaluję Cherry Studio przez Homebrew Cask (cherry-studio)..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] brew install --cask cherry-studio -> /Applications/Cherry Studio.app${RESET}\n"
+    return 0
+  fi
+  if [[ "$REINSTALL_APPS" -eq 1 ]]; then
+    brew reinstall --cask cherry-studio
+  else
+    brew install --cask cherry-studio
+  fi
+  xattr -dr com.apple.quarantine "/Applications/Cherry Studio.app" 2>/dev/null || true
+  log_ok "Cherry Studio zainstalowane (/Applications/Cherry Studio.app)."
+}
+
 SPLASH_BIN="/opt/homebrew/bin/splash-m1"
 if [[ "$IS_M1_OR_M2" -eq 0 && ! -x "$SPLASH_BIN" ]]; then
   SPLASH_BIN="/opt/homebrew/bin/splash"
@@ -389,6 +414,7 @@ else
   install_omlx_app
   install_hermes
   install_opencode
+  install_cherry_studio
 fi
 
 # ==============================================================================
@@ -621,9 +647,9 @@ PY
 patch_qwen4_tokenizer_compat
 
 # ==============================================================================
-# KROK 5: Automatyczna konfiguracja oMLX, Splash/SplashControl, Hermesa i OpenCode
+# KROK 5: Automatyczna konfiguracja oMLX, Splash/SplashControl, Hermesa, OpenCode i Cherry Studio
 # ==============================================================================
-log_step "5/6 Konfiguracja oMLX (:8000), Splash/SplashControl (:8001), Hermesa i OpenCode"
+log_step "5/6 Konfiguracja oMLX (:8000), Splash/SplashControl (:8001), Hermesa, OpenCode i Cherry Studio"
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
   printf "${DIM}[DRY-RUN] Konfiguracja:${RESET}\n"
@@ -632,6 +658,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   printf "${DIM}  - ~/.cache/huggingface/hub/ bezkopiowe symlinki Qwen4 + incoai DFlash2${RESET}\n"
   printf "${DIM}  - ~/.hermes/{config.yaml,.env} (providers.omlx :%s + providers.splash :%s)${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
   printf "${DIM}  - ~/.config/opencode/opencode.json (provider.omlx :%s + provider.splash_loop :%s + agents plan/build)${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
+  printf "${DIM}  - Cherry Studio: wstrzyknięcie providerów oMLX (:%s) + Splash (:%s) oraz manifest ~/.omlx/tools/cherry-providers.json${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
 else
   CFG_PYTHON="python3"
   if [[ -x "${HOME}/.hermes/hermes-agent/venv/bin/python3" ]]; then
@@ -1010,6 +1037,75 @@ if oc_splash_models:
 
 (oc_dir / "opencode.json").write_text(json.dumps(oc_cfg, indent=2, ensure_ascii=False) + "\n")
 print(f"[OK] OpenCode skonfigurowany (~/.config/opencode/opencode.json): omlx={len(oc_omlx_models)}, splash_loop={len(oc_splash_models)}")
+
+# ------------------------------------------------------------------
+# 5.6 Manifest providerów dla Cherry Studio (oMLX :8000 + Splash :8001)
+# ------------------------------------------------------------------
+cherry_omlx_models = []
+for m, mmeta in oc_omlx_models.items():
+    mtypes = []
+    if "image" in mmeta["modalities"]["input"]:
+        mtypes.append("vision")
+    if not any(tag in m.lower() for tag in ("ocr", "docling", "kev-9b")):
+        mtypes.append("reasoning")
+    group = "OCR Local" if any(tag in m.lower() for tag in ("ocr", "docling")) else ("Qwen4 Local" if "qwen4" in m.lower() else "oMLX Local")
+    cherry_omlx_models.append({
+        "id": m,
+        "provider": "omlx",
+        "name": mmeta["name"],
+        "group": group,
+        "type": mtypes or ["reasoning"],
+    })
+
+cherry_splash_models = []
+for sid, _, lang_only in qwen4_splash_entries:
+    cherry_splash_models.append({
+        "id": sid,
+        "provider": "splash",
+        "name": f"Looped {sid.split('/')[-1]} (T=3 · 72L · 1M)",
+        "group": "Splash Looped T=3",
+        "type": ["reasoning"] if lang_only else ["vision", "reasoning"],
+    })
+
+cherry_providers = [
+    {
+        "id": "omlx",
+        "type": "openai",
+        "name": f"oMLX (Local :{omlx_port})",
+        "apiKey": api_key,
+        "apiHost": f"http://127.0.0.1:{omlx_port}/v1",
+        "models": cherry_omlx_models,
+        "isSystem": False,
+        "enabled": True,
+    }
+]
+if cherry_splash_models:
+    cherry_providers.append({
+        "id": "splash",
+        "type": "openai",
+        "name": f"Splash (Looped-Qwen4 :{splash_port})",
+        "apiKey": "local",
+        "apiHost": f"http://127.0.0.1:{splash_port}/v1",
+        "models": cherry_splash_models,
+        "isSystem": False,
+        "enabled": True,
+    })
+
+cherry_default = cherry_omlx_models[0] if cherry_omlx_models else None
+for cm in cherry_omlx_models:
+    if cm["id"] == chosen_default:
+        cherry_default = cm
+        break
+
+tools_dir = omlx_dir / "tools"
+tools_dir.mkdir(parents=True, exist_ok=True)
+cherry_manifest_path = tools_dir / "cherry-providers.json"
+cherry_manifest_path.write_text(json.dumps({
+    "providers": cherry_providers,
+    "defaultModel": cherry_default,
+}, indent=2, ensure_ascii=False) + "\n")
+os.chmod(cherry_manifest_path, 0o600)
+print(f"[OK] Manifest Cherry Studio zapisany ({cherry_manifest_path}): omlx={len(cherry_omlx_models)}, splash={len(cherry_splash_models)}")
 PY
 
   # Rejestracja wykrytych modeli Qwen4 w ~/Library/Application Support/Splash/models/ dla GUI SplashControl
@@ -1052,6 +1148,211 @@ for mid, pcfg in profiles.items():
 print("[OK] Rejestracja modeli w SplashControl zakończona.")
 PY
   fi
+
+  # Automatyczna konfiguracja Cherry Studio (provider oMLX :8000 + provider Splash :8001)
+  configure_cherry_studio() {
+    local cherry_bin="/Applications/Cherry Studio.app/Contents/MacOS/Cherry Studio"
+    local manifest="${HOME}/.omlx/tools/cherry-providers.json"
+    local cdp_port=9229
+
+    if [[ ! -f "$manifest" ]]; then
+      log_warn "Brak manifestu Cherry Studio ($manifest)."
+      return 0
+    fi
+    if [[ ! -x "$cherry_bin" ]]; then
+      log_warn "Cherry Studio nie jest zainstalowane pod /Applications/Cherry Studio.app — manifest zapisany w ${manifest}."
+      return 0
+    fi
+
+    log_ok "Konfiguruję Cherry Studio (provider oMLX :${OMLX_PORT} + provider Splash :${SPLASH_PORT})..."
+    pkill -f "Cherry Studio" 2>/dev/null || true
+    sleep 2
+
+    "$cherry_bin" --remote-debugging-port="${cdp_port}" >/dev/null 2>&1 &
+    local cherry_pid=$!
+
+    local cdp_ok=0
+    if python3 - "$cdp_port" "$manifest" <<'PYEOF'
+import base64, json, os, socket, struct, sys, time, urllib.parse, urllib.request
+
+port = int(sys.argv[1])
+data = json.load(open(sys.argv[2]))
+providers_to_upsert = data.get("providers", [])
+default_model_obj = data.get("defaultModel")
+
+ws_url = None
+for _ in range(30):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=2) as r:
+            targets = json.loads(r.read().decode("utf-8"))
+        for t in targets:
+            if t.get("type") == "page" and t.get("webSocketDebuggerUrl"):
+                ws_url = t["webSocketDebuggerUrl"]
+                break
+        if ws_url:
+            break
+    except Exception:
+        pass
+    time.sleep(0.5)
+
+if not ws_url:
+    sys.exit(2)
+
+parsed = urllib.parse.urlparse(ws_url)
+sock = socket.create_connection((parsed.hostname, parsed.port), timeout=10)
+ws_key = base64.b64encode(os.urandom(16)).decode("ascii")
+req = (
+    f"GET {parsed.path} HTTP/1.1\r\n"
+    f"Host: {parsed.hostname}:{parsed.port}\r\n"
+    f"Upgrade: websocket\r\n"
+    f"Connection: Upgrade\r\n"
+    f"Sec-WebSocket-Key: {ws_key}\r\n"
+    f"Sec-WebSocket-Version: 13\r\n\r\n"
+)
+sock.sendall(req.encode("ascii"))
+buf = b""
+while b"\r\n\r\n" not in buf:
+    chunk = sock.recv(4096)
+    if not chunk:
+        sys.exit(3)
+    buf += chunk
+rest = buf.split(b"\r\n\r\n", 1)[1]
+
+def ws_send(text: str):
+    payload = text.encode("utf-8")
+    mask = os.urandom(4)
+    header = bytearray([0x81])
+    n = len(payload)
+    if n < 126:
+        header.append(0x80 | n)
+    elif n < 65536:
+        header.append(0x80 | 126)
+        header.extend(struct.pack("!H", n))
+    else:
+        header.append(0x80 | 127)
+        header.extend(struct.pack("!Q", n))
+    header.extend(mask)
+    masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+    sock.sendall(bytes(header) + masked)
+
+def recv_exact(n: int) -> bytes:
+    global rest
+    while len(rest) < n:
+        chunk = sock.recv(4096)
+        if not chunk:
+            raise EOFError("WebSocket closed")
+        rest += chunk
+    out, rest = rest[:n], rest[n:]
+    return out
+
+def ws_recv() -> str:
+    while True:
+        b1, b2 = recv_exact(2)
+        opcode = b1 & 0x0F
+        length = b2 & 0x7F
+        if length == 126:
+            length = struct.unpack("!H", recv_exact(2))[0]
+        elif length == 127:
+            length = struct.unpack("!Q", recv_exact(8))[0]
+        payload = recv_exact(length)
+        if opcode == 0x8:
+            raise EOFError("Close frame")
+        if opcode == 0x1:
+            return payload.decode("utf-8")
+
+def cdp_eval(expr: str, call_id: int):
+    ws_send(json.dumps({
+        "id": call_id,
+        "method": "Runtime.evaluate",
+        "params": {"expression": expr, "returnByValue": True},
+    }))
+    while True:
+        msg = json.loads(ws_recv())
+        if msg.get("id") == call_id:
+            return msg.get("result", {}).get("result", {}).get("value")
+
+for _ in range(25):
+    if cdp_eval("Boolean(localStorage.getItem('persist:cherry-studio'))", 1):
+        break
+    time.sleep(0.5)
+
+js_patch = f"""
+(() => {{
+  const raw = localStorage.getItem('persist:cherry-studio');
+  if (!raw) return 'NO_STATE';
+  const state = JSON.parse(raw);
+  const llm = JSON.parse(state.llm || '{{}}');
+  const incoming = {json.dumps(providers_to_upsert)};
+  const defaultModel = {json.dumps(default_model_obj)};
+
+  const providers = Array.isArray(llm.providers) ? llm.providers : [];
+  for (const prov of incoming.slice().reverse()) {{
+    const idx = providers.findIndex(p => p.id === prov.id);
+    if (idx >= 0) {{
+      providers[idx] = {{ ...providers[idx], ...prov }};
+    }} else {{
+      providers.unshift(prov);
+    }}
+  }}
+  llm.providers = providers;
+  if (defaultModel) {{
+    llm.defaultModel = defaultModel;
+    llm.quickModel = defaultModel;
+    llm.topicNamingModel = defaultModel;
+    llm.translateModel = defaultModel;
+  }}
+
+  state.llm = JSON.stringify(llm);
+  localStorage.setItem('persist:cherry-studio', JSON.stringify(state));
+  return 'OK';
+}})()
+"""
+
+res = cdp_eval(js_patch, 2)
+sock.close()
+sys.exit(0 if res == "OK" else 4)
+PYEOF
+    then
+      cdp_ok=1
+    fi
+
+    kill "$cherry_pid" 2>/dev/null || true
+    pkill -f "Cherry Studio" 2>/dev/null || true
+    sleep 2
+
+    if [[ "$cdp_ok" -eq 1 ]]; then
+      log_ok "Cherry Studio skonfigurowane automatycznie: providery 'oMLX (:${OMLX_PORT})' oraz 'Splash (:${SPLASH_PORT})'!"
+      return 0
+    fi
+
+    # Fallback: oficjalne deeplinki cherrystudio://providers/api-keys dla oMLX i Splash
+    log_warn "Automatyczny zapis CDP niedostępny — otwieram deeplinki importu cherrystudio:// dla oMLX i Splash..."
+    open -a "/Applications/Cherry Studio.app" || true
+    sleep 3
+    python3 - "$manifest" <<'PYEOF' | while IFS= read -r link; do
+import base64, json, sys, urllib.parse
+data = json.load(open(sys.argv[1]))
+for p in data.get("providers", []):
+    cfg = {
+        "id": p["id"],
+        "name": p["name"],
+        "baseUrl": p["apiHost"].removesuffix("/v1"),
+        "apiKey": p["apiKey"],
+        "type": "openai",
+    }
+    b64 = base64.b64encode(json.dumps(cfg).encode("utf-8")).decode("ascii")
+    print("cherrystudio://providers/api-keys?v=1&data=" + urllib.parse.quote(b64, safe=""))
+PYEOF
+      open "$link" || true
+      sleep 1
+    done
+  }
+
+  if [[ "$SKIP_CHERRY" -eq 1 ]]; then
+    log_warn "Pomijam wstrzyknięcie CDP do Cherry Studio (--skip-cherry). Manifest gotowy w ~/.omlx/tools/cherry-providers.json."
+  else
+    configure_cherry_studio
+  fi
 fi
 
 # ==============================================================================
@@ -1067,11 +1368,13 @@ cat <<EOF
   SplashControl GUI: /Applications/Splash.app        → http://127.0.0.1:${SPLASH_PORT}/v1 (RAM: ${SPLASH_MAX_MEM}, Looped T=3)
   Hermes Agent:      ~/.hermes/config.yaml           → providers: omlx (:8000) + splash (:8001)
   OpenCode CLI:      ~/.config/opencode/opencode.json → providers: omlx (:8000) + splash_loop (:8001)
+  Cherry Studio:     /Applications/Cherry Studio.app  → providers: oMLX (:8000) + Splash (:8001)
 
   Szybki start:
     1) Uruchom serwer główny:   open -a /Applications/oMLX.app
     2) (Opcjonalnie) Looped T=3: open -a /Applications/Splash.app   lub   ./run-looped-qwen4.sh official
-    3) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m mlx-community/Qwen4-35B-A3B-oQ8e-mtp
-    4) OpenCode (Plan→Build):   opencode
+    3) GUI do czatu (VLM/PDF):  open -a "/Applications/Cherry Studio.app"
+    4) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+    5) OpenCode (Plan→Build):   opencode
 
 EOF
