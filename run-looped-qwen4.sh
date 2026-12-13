@@ -26,7 +26,7 @@ MAX_MEMORY="80G"
 MAX_CONTEXT="1024K"
 MAX_CACHE_DISK="16G"
 FOREGROUND=0
-VARIANT="official"
+VARIANT="uncensored-4bit"
 
 usage() {
   cat <<EOF
@@ -36,9 +36,9 @@ Użycie:
   $(basename "$0") stop
 
 Warianty modeli Qwen4-35B-A3B (wszystkie 1M kontekstu + incoai DFlash2):
-  official         mlx-community/Qwen4-35B-A3B-oQ8e-mtp (8-bit VLM, ~35 GB RAM) [domyślny]
+  uncensored-4bit  dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp (4-bit Uncensored VLM, ~20 GB RAM) [domyślny]
+  official         mlx-community/Qwen4-35B-A3B-oQ8e-mtp (8-bit VLM, ~35 GB RAM)
   huihui           mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp (8-bit Abliterated VLM, ~35 GB RAM)
-  uncensored-4bit  dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp (4-bit Uncensored VLM, ~22 GB RAM)
   43gb             orcarouter/Qwen4-35B-A3B-abliterated-MLX (5/6/8-bit Abliterated text-only, ~26 GB RAM)
 
 Opcje:

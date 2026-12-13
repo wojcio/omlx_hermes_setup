@@ -446,9 +446,9 @@ log_ok "Katalog modeli: ${MODELS_DIR}"
 log_step "4/6 TOP 5 najlepszych modeli — pokrycie wszystkich 7 ról projektu"
 
 # Definicja TOP 5 (spójna z HowTo_JakUzywac.md i GEMINI.md):
-#   1) Qwen4-35B-A3B-oQ8e-mtp            — Lider 1M, Programista (build), Web Dev, DevOps, Zwykły Użytkownik + Looped T=3
+#   1) Qwen4-35B-A3B-oQ8e-mtp            — Lider 1M, Programista (build), Web Dev, DevOps, Zwykły Użytkownik
 #   2) Qwen3.8-Flash-Next-oQ6e-mtp       — Architekt / Planner (Plan->Build), Programista, DevOps (lub na <160GB RAM: Inkling-2-Mini)
-#   3) Huihui-Qwen4-35B-A3B-abliterated  — Security Manager (Uncensored 8-bit VLM 1M) + Looped T=3 (4/4 PASS)
+#   3) Qwen4-35B-A3B-Uncensored-oQ4e-mtp — Domyślny model startowy Splash (:8001, ~20 GB RAM Looped T=3) & Security Manager (Uncensored VLM 1M, 178 tok/s)
 #   4) UI-Venus-1.5-30B-A3B-qx86-hi-mlx  — UI Designer (UX, WCAG, makiety) & Web Developer (Screenshot-to-Code)
 #   5) Unlimited-OCR-2-8bit              — Sekretarka Biura (OCR faktur/PDF/tabel <PAGE><BLOCK>, 170 tok/s)
 
@@ -469,17 +469,10 @@ else
   M2_ROLES="Lekki Architekt / Szybki Agent (dopasowany do ${MEM_GB} GB RAM, 3/3 PASS)"
 fi
 
-if (( MEM_GB >= 90 )); then
-  M3_REPO="mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp"
-  M3_NAME="Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp"
-  M3_RAM="~59 GB"
-  M3_ROLES="Security Manager (Uncensored 8-bit VLM 1M) [+Splash Looped T=3 4/4 PASS]"
-else
-  M3_REPO="dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
-  M3_NAME="Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
-  M3_RAM="~34 GB"
-  M3_ROLES="Security Manager (Uncensored 4-bit VLM 1M, 178 tok/s) [+Splash Looped T=3]"
-fi
+M3_REPO="dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
+M3_NAME="Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
+M3_RAM="~20 GB*"
+M3_ROLES="Domyślny startowy Splash (:8001 Looped T=3, ~20 GB RAM / ~34 GB oMLX) · Security Manager (Uncensored VLM 1M, 178 tok/s)"
 
 M4_REPO="nightmedia/UI-Venus-1.5-30B-A3B-qx86-hi-mlx"
 M4_NAME="UI-Venus-1.5-30B-A3B-qx86-hi-mlx"
@@ -868,16 +861,21 @@ if dflash_qwen4_path and "incoai" in dflash_qwen4_path:
 
 sc_cfg_path = sc_dir / "splash-control-config.json"
 sc_cfg = json.loads(sc_cfg_path.read_text()) if sc_cfg_path.exists() else {}
-primary_splash_model = qwen4_splash_entries[0][0] if qwen4_splash_entries else "mlx-community/Qwen4-35B-A3B-oQ8e-mtp"
-for sid, _, _ in qwen4_splash_entries:
-    if sid == "mlx-community/Qwen4-35B-A3B-oQ8e-mtp":
-        primary_splash_model = sid
+primary_splash_model = qwen4_splash_entries[0][0] if qwen4_splash_entries else "dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp"
+for preferred_splash in (
+    "dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp",
+    "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
+    "mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp",
+):
+    if any(sid == preferred_splash for sid, _, _ in qwen4_splash_entries):
+        primary_splash_model = preferred_splash
         break
 
 sc_cfg.update({
     "port": splash_port,
     "splashPath": splash_bin,
     "model": primary_splash_model,
+    "autoStart": True,
     "servedModelName": "default",
     "announceServedName": False,
     "maxContext": "1M",
@@ -1512,7 +1510,7 @@ cat <<EOF
 
   Szybki start:
     1) Uruchom serwer główny:   open -a /Applications/oMLX.app
-    2) (Opcjonalnie) Looped T=3: open -a /Applications/Splash.app   lub   ./run-looped-qwen4.sh official
+    2) (Opcjonalnie) Looped T=3: open -a /Applications/Splash.app   lub   ./run-looped-qwen4.sh
     3) GUI do czatu (VLM/PDF):  open -a "/Applications/Cherry Studio.app"
     4) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m default
     5) OpenCode (Plan→Build):   opencode
