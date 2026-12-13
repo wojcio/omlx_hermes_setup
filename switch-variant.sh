@@ -23,6 +23,7 @@ fi
 
 OMLX_IP="${OMLX_IP:-100.123.37.101}"
 OMLX_PORT="${OMLX_PORT:-8000}"
+SPLASH_PORT="${SPLASH_PORT:-8001}"
 OMLX_API_KEY="${OMLX_API_KEY:-}"
 
 # ==============================================================================
@@ -149,11 +150,13 @@ PY
     echo "✅ Wariant $VARIANT zostal aktywowany w trybie LOKALNYM (127.0.0.1:8000)!"
 else
     TARGET_BASE_URL="http://${OMLX_IP}:${OMLX_PORT}/v1"
-    echo "🌐  Host oMLX: ZDALNY (${TARGET_BASE_URL})"
+    TARGET_SPLASH_URL="http://${OMLX_IP}:${SPLASH_PORT}/v1"
+    echo "🌐  Host oMLX: ZDALNY (${TARGET_BASE_URL}) · Splash (${TARGET_SPLASH_URL})"
     echo "    (zrodlo IP: plik .env; prywatny serwer wlasciciela repozytorium lub wlasny host)"
 
-    # Podmiana adresu 127.0.0.1 na zdalny IP z pliku .env
-    sed "s|http://127.0.0.1:8000/v1|${TARGET_BASE_URL}|g" "$SRC_CONFIG" > "$DIR/config.yaml"
+    # Podmiana adresu 127.0.0.1 na zdalny IP z pliku .env (zarowno oMLX :8000 jak i Splash :8001)
+    sed -e "s|http://127.0.0.1:8000/v1|${TARGET_BASE_URL}|g" \
+        -e "s|http://127.0.0.1:8001/v1|${TARGET_SPLASH_URL}|g" "$SRC_CONFIG" > "$DIR/config.yaml"
     cp "$DIR/config.yaml" "$HERMES_DIR/config.yaml"
 
     # Zapewnienie klucza OMLX_API_KEY w ~/.hermes/.env

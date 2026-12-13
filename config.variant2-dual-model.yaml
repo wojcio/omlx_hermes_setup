@@ -210,6 +210,32 @@ providers:
         context_window: 524288
         context_length: 524288
         max_tokens: 32768
+  splash:
+    name: Splash
+    base_url: http://127.0.0.1:8001/v1
+    api_key: local
+    api_mode: chat_completions
+    default_model: mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+    models:
+      mlx-community/Qwen4-35B-A3B-oQ8e-mtp:
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp:
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp:
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      orcarouter/Qwen4-35B-A3B-abliterated-MLX:
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
 fallback_providers: []
 toolsets:
   - hermes-cli
