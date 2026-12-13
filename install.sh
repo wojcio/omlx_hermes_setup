@@ -1055,6 +1055,8 @@ for m, mmeta in oc_omlx_models.items():
         "name": mmeta["name"],
         "group": group,
         "type": mtypes or ["reasoning"],
+        "context_window": mmeta["limit"]["context"],
+        "max_output_tokens": mmeta["limit"]["output"],
     })
 
 cherry_splash_models = []
@@ -1065,6 +1067,8 @@ for sid, _, lang_only in qwen4_splash_entries:
         "name": f"Looped {sid.split('/')[-1]} (T=3 · 72L · 1M)",
         "group": "Splash Looped T=3",
         "type": ["reasoning"] if lang_only else ["vision", "reasoning"],
+        "context_window": 1048576,
+        "max_output_tokens": 32768,
     })
 
 cherry_providers = [
@@ -1153,6 +1157,7 @@ PY
   configure_cherry_studio() {
     local cherry_bin="/Applications/Cherry Studio.app/Contents/MacOS/Cherry Studio"
     local manifest="${HOME}/.omlx/tools/cherry-providers.json"
+    local sqlite_db="${HOME}/Library/Application Support/CherryStudio/Data/cherrystudio.sqlite"
     local cdp_port=9229
 
     if [[ ! -f "$manifest" ]]; then
@@ -1165,9 +1170,133 @@ PY
     fi
 
     log_ok "Konfiguruję Cherry Studio (provider oMLX :${OMLX_PORT} + provider Splash :${SPLASH_PORT})..."
-    pkill -f "Cherry Studio" 2>/dev/null || true
-    sleep 2
 
+    # Na świeżym Macu uruchom na kilka sekund Cherry Studio, aby zainicjalizowało bazę SQLite v2.x
+    if [[ ! -f "$sqlite_db" ]]; then
+      open -a "/Applications/Cherry Studio.app" >/dev/null 2>&1 || true
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [[ -f "$sqlite_db" ]] && break
+        sleep 1
+      done
+    fi
+
+    pkill -TERM -f "Cherry Studio" 2>/dev/null || true
+    sleep 2
+    pkill -KILL -f "Cherry Studio" 2>/dev/null || true
+    sleep 1
+
+    # Ścieżka główna: natywna baza SQLite Cherry Studio v2.x (user_provider + user_model)
+    if [[ -f "$sqlite_db" ]]; then
+      if python3 - "$sqlite_db" "$manifest" <<'PYEOF'
+import json, sqlite3, sys, time, uuid
+
+db_path, manifest_path = sys.argv[1], sys.argv[2]
+data = json.load(open(manifest_path))
+providers = data.get("providers", [])
+now_ms = int(time.time() * 1000)
+
+con = sqlite3.connect(db_path)
+tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+if not {"user_provider", "user_model"}.issubset(tables):
+    con.close()
+    sys.exit(2)
+
+con.execute("PRAGMA foreign_keys = ON;")
+
+for p in providers:
+    pid = p["id"]
+    base_url = p["apiHost"].removesuffix("/v1")
+    api_keys = json.dumps([{"id": str(uuid.uuid4()), "key": p["apiKey"], "isEnabled": True}], separators=(",", ":"))
+    if pid == "omlx":
+        ep_cfg = json.dumps({
+            "openai-chat-completions": {
+                "adapterFamily": "openai-compatible",
+                "baseUrl": base_url,
+                "reasoningFormat": {"type": "openai-chat"},
+            },
+            "openai-responses": {
+                "adapterFamily": "open-responses",
+                "baseUrl": base_url,
+            },
+            "anthropic-messages": {
+                "adapterFamily": "anthropic",
+                "baseUrl": base_url,
+            },
+        }, separators=(",", ":"))
+        preset_id, default_ep, order_key = "omlx", "openai-responses", "aS"
+        model_eps = json.dumps(["openai-responses", "openai-chat-completions", "anthropic-messages"], separators=(",", ":"))
+    else:
+        ep_cfg = json.dumps({
+            "openai-chat-completions": {
+                "adapterFamily": "openai-compatible",
+                "baseUrl": base_url,
+                "reasoningFormat": {"type": "openai-chat"},
+            }
+        }, separators=(",", ":"))
+        preset_id, default_ep, order_key = None, "openai-chat-completions", "aS5"
+        model_eps = json.dumps(["openai-chat-completions"], separators=(",", ":"))
+
+    con.execute("""
+    INSERT INTO user_provider (
+        provider_id, preset_provider_id, name, logo_key,
+        endpoint_configs, default_chat_endpoint, api_keys,
+        auth_config, provider_settings, is_enabled, order_key,
+        created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(provider_id) DO UPDATE SET
+        name = excluded.name,
+        endpoint_configs = excluded.endpoint_configs,
+        default_chat_endpoint = excluded.default_chat_endpoint,
+        api_keys = excluded.api_keys,
+        is_enabled = 1,
+        updated_at = excluded.updated_at
+    """, (
+        pid, preset_id, p["name"], None,
+        ep_cfg, default_ep, api_keys,
+        None, None, 1, order_key,
+        now_ms, now_ms,
+    ))
+
+    for idx, m in enumerate(p.get("models", [])):
+        row_id = f"{pid}::{m['id']}"
+        caps = json.dumps(["image-recognition"] if "vision" in (m.get("type") or []) else [], separators=(",", ":"))
+        okey = f"a{idx}" if idx < 10 else f"b{idx:02d}"
+        con.execute("""
+        INSERT INTO user_model (
+            id, provider_id, model_id, preset_model_id, name, description, "group",
+            capabilities, input_modalities, output_modalities, endpoint_types,
+            context_window, max_input_tokens, max_output_tokens, supports_streaming,
+            reasoning, parameters, pricing, is_enabled, is_hidden, is_deprecated,
+            order_key, notes, created_at, updated_at, input_modalities_explicit, custom_parameters
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            name = excluded.name,
+            "group" = excluded."group",
+            capabilities = excluded.capabilities,
+            endpoint_types = excluded.endpoint_types,
+            context_window = excluded.context_window,
+            max_output_tokens = excluded.max_output_tokens,
+            is_enabled = 1,
+            is_hidden = 0,
+            updated_at = excluded.updated_at
+        """, (
+            row_id, pid, m["id"], None, m["name"], None, m.get("group") or pid,
+            caps, None, None, model_eps,
+            m.get("context_window") or 262144, None, m.get("max_output_tokens") or 32768, 1,
+            None, None, None, 1, 0, 0,
+            okey, None, now_ms, now_ms, 0, None,
+        ))
+
+con.commit()
+con.close()
+PYEOF
+      then
+        log_ok "Cherry Studio v2.x skonfigurowane natywnie w SQLite (providery 'oMLX :${OMLX_PORT}' + 'Splash :${SPLASH_PORT}')!"
+        return 0
+      fi
+    fi
+
+    # Fallback dla starszych wersji Cherry Studio v1.x: lokalne CDP localStorage['persist:cherry-studio']
     "$cherry_bin" --remote-debugging-port="${cdp_port}" >/dev/null 2>&1 &
     local cherry_pid=$!
 
