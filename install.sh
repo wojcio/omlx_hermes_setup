@@ -1060,6 +1060,16 @@ for m, mmeta in oc_omlx_models.items():
     })
 
 cherry_splash_models = []
+if qwen4_splash_entries:
+    cherry_splash_models.append({
+        "id": "default",
+        "provider": "splash",
+        "name": "Splash Active Model (Looped-Qwen4 :8001 · auto)",
+        "group": "Splash Looped T=3",
+        "type": ["vision", "reasoning"],
+        "context_window": 1048576,
+        "max_output_tokens": 32768,
+    })
 for sid, _, lang_only in qwen4_splash_entries:
     cherry_splash_models.append({
         "id": sid,
@@ -1207,34 +1217,25 @@ for p in providers:
     pid = p["id"]
     base_url = p["apiHost"].removesuffix("/v1")
     api_keys = json.dumps([{"id": str(uuid.uuid4()), "key": p["apiKey"], "isEnabled": True}], separators=(",", ":"))
-    if pid == "omlx":
-        ep_cfg = json.dumps({
-            "openai-chat-completions": {
-                "adapterFamily": "openai-compatible",
-                "baseUrl": base_url,
-                "reasoningFormat": {"type": "openai-chat"},
-            },
-            "openai-responses": {
-                "adapterFamily": "open-responses",
-                "baseUrl": base_url,
-            },
-            "anthropic-messages": {
-                "adapterFamily": "anthropic",
-                "baseUrl": base_url,
-            },
-        }, separators=(",", ":"))
-        preset_id, default_ep, order_key = "omlx", "openai-responses", "aS"
-        model_eps = json.dumps(["openai-responses", "openai-chat-completions", "anthropic-messages"], separators=(",", ":"))
-    else:
-        ep_cfg = json.dumps({
-            "openai-chat-completions": {
-                "adapterFamily": "openai-compatible",
-                "baseUrl": base_url,
-                "reasoningFormat": {"type": "openai-chat"},
-            }
-        }, separators=(",", ":"))
-        preset_id, default_ep, order_key = None, "openai-chat-completions", "aS5"
-        model_eps = json.dumps(["openai-chat-completions"], separators=(",", ":"))
+    ep_cfg = json.dumps({
+        "anthropic-messages": {
+            "adapterFamily": "anthropic",
+            "baseUrl": base_url,
+        },
+        "openai-chat-completions": {
+            "adapterFamily": "openai-compatible",
+            "baseUrl": base_url,
+            "reasoningFormat": {"type": "openai-chat"},
+        },
+        "openai-responses": {
+            "adapterFamily": "open-responses",
+            "baseUrl": base_url,
+        },
+    }, separators=(",", ":"))
+    preset_id = "omlx"
+    default_ep = "openai-responses"
+    order_key = "aS" if pid == "omlx" else "aS5"
+    model_eps = json.dumps(["openai-responses", "openai-chat-completions", "anthropic-messages"], separators=(",", ":"))
 
     con.execute("""
     INSERT INTO user_provider (
@@ -1244,6 +1245,7 @@ for p in providers:
         created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(provider_id) DO UPDATE SET
+        preset_provider_id = excluded.preset_provider_id,
         name = excluded.name,
         endpoint_configs = excluded.endpoint_configs,
         default_chat_endpoint = excluded.default_chat_endpoint,
