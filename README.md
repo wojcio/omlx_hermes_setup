@@ -121,8 +121,8 @@ Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-
 ```
 
 - **GUI `SplashControl` (`/Applications/Splash.app`):** Skonfigurowane na port **`8001`**, silnik `/opt/homebrew/bin/splash-m1` (`1.8.0-m1.1`), `maxContext: 1M`, `kvFormat: int8`, `strictThinking: true`, `loopAdapterEnabled: true` (`qwen4-t3`), `--offline` oraz wszystkie 4 modele zarejestrowane w `~/Library/Application Support/Splash/models/` (`models=4`) — obsługuje bezpośredni start z GUI i podgląd live (`adopted_external`) instancji `./run-looped-qwen4.sh`.
-- **Hermes Agent (`providers.splash`):** Wszystkie 4 modele są dostępne pod osobnym providerem **`splash`** (`http://127.0.0.1:8001/v1`, okno `1M`, automatyczna podmiana na IP Tailscale w `./switch-variant.sh --remote`), np. `hermes --provider splash -m mlx-community/Qwen4-35B-A3B-oQ8e-mtp`.
-- **OpenCode CLI (`splash_loop/*`):** Wszystkie 4 modele są dostępne pod osobnym providerem **`splash_loop/*`** (`http://127.0.0.1:8001/v1`) obok standardowego **`omlx/*`** (`http://127.0.0.1:8000/v1`).
+- **Hermes Agent (`providers.splash`):** Jeden uniwersalny wpis **`default`** („Qwen 4 Looped”, `http://127.0.0.1:8001/v1`, okno `1M`, automatyczna podmiana na IP Tailscale w `./switch-variant.sh --remote`), np. `hermes --provider splash -m default` — zawsze trafia w aktualnie załadowany model w `SplashControl`.
+- **OpenCode CLI (`splash_loop/default`) & Cherry Studio (`Splash :8001` → `Qwen 4 Looped`):** Jeden uniwersalny wpis **`default`** (`http://127.0.0.1:8001/v1`) obok pełnej listy modeli **`omlx/*`** (`http://127.0.0.1:8000/v1`).
 
 ### 📦 Zarządzanie Przestrzenią Dyskową: `move_from_SSD_to_HDD.sh`
 

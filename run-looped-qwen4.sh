@@ -142,6 +142,7 @@ CMD=(
   "$SPLASH_BIN" serve
   --model-dir "$MODEL_DIR"
   --model "$MODEL_ID"
+  --served-model-name default
   --draft-model "$DRAFT_DIR"
   --loop-adapter "$LOOP_DIR"
   --host "$HOST"

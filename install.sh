@@ -878,6 +878,7 @@ sc_cfg.update({
     "port": splash_port,
     "splashPath": splash_bin,
     "model": primary_splash_model,
+    "servedModelName": "default",
     "announceServedName": False,
     "maxContext": "1M",
     "maxMemory": splash_max_mem,
@@ -932,18 +933,20 @@ if yaml is not None and src_hermes_path.exists():
             omlx_p["models"] = filtered
 
     splash_models_h = {}
-    for sid, _, lang_only in qwen4_splash_entries:
-        entry = {"context_window": 1048576, "context_length": 1048576, "max_tokens": 32768}
-        if not lang_only:
-            entry["supports_vision"] = True
-        splash_models_h[sid] = entry
-    if splash_models_h:
+    if qwen4_splash_entries:
+        splash_models_h["default"] = {
+            "name": "Qwen 4 Looped",
+            "context_window": 1048576,
+            "context_length": 1048576,
+            "max_tokens": 32768,
+            "supports_vision": True,
+        }
         hcfg["providers"]["splash"] = {
             "name": "Splash",
             "base_url": f"http://127.0.0.1:{splash_port}/v1",
             "api_key": "local",
             "api_mode": "chat_completions",
-            "default_model": primary_splash_model,
+            "default_model": "default",
             "models": splash_models_h,
         }
     (hermes_dir / "config.yaml").write_text(yaml.safe_dump(hcfg, sort_keys=False, allow_unicode=True))
@@ -985,10 +988,10 @@ for m in (chat_model_names if chat_model_names else list(known_oc_models.keys())
     }
 
 oc_splash_models = {}
-for sid, _, lang_only in qwen4_splash_entries:
-    oc_splash_models[sid] = {
-        "name": f"Looped {sid.split('/')[-1]} (T=3 · 72L · 1M · DFlash2)",
-        "modalities": {"input": ["text"] if lang_only else ["text", "image"], "output": ["text"]},
+if qwen4_splash_entries:
+    oc_splash_models["default"] = {
+        "name": "Qwen 4 Looped (Splash T=3 · 72L · 1M · VLM)",
+        "modalities": {"input": ["text", "image"], "output": ["text"]},
         "limit": {"context": 1048576, "output": 32768},
     }
 
@@ -1064,19 +1067,9 @@ if qwen4_splash_entries:
     cherry_splash_models.append({
         "id": "default",
         "provider": "splash",
-        "name": "Splash Active Model (Looped-Qwen4 :8001 · auto)",
+        "name": "Qwen 4 Looped",
         "group": "Splash Looped T=3",
         "type": ["vision", "reasoning"],
-        "context_window": 1048576,
-        "max_output_tokens": 32768,
-    })
-for sid, _, lang_only in qwen4_splash_entries:
-    cherry_splash_models.append({
-        "id": sid,
-        "provider": "splash",
-        "name": f"Looped {sid.split('/')[-1]} (T=3 · 72L · 1M)",
-        "group": "Splash Looped T=3",
-        "type": ["reasoning"] if lang_only else ["vision", "reasoning"],
         "context_window": 1048576,
         "max_output_tokens": 32768,
     })
@@ -1505,7 +1498,7 @@ cat <<EOF
     1) Uruchom serwer główny:   open -a /Applications/oMLX.app
     2) (Opcjonalnie) Looped T=3: open -a /Applications/Splash.app   lub   ./run-looped-qwen4.sh official
     3) GUI do czatu (VLM/PDF):  open -a "/Applications/Cherry Studio.app"
-    4) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+    4) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m default
     5) OpenCode (Plan→Build):   opencode
 
 EOF
