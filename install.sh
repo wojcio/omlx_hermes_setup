@@ -214,8 +214,10 @@ PY
       log_err "Nie udało się znaleźć install-m1.sh w najnowszym wydaniu paperniuk/splash."
       return 1
     fi
-    curl -fsSL "$inst_url" | sh
+    curl -fsSL "$inst_url" | SPLASH_M1_KEEP=2 sh
     SPLASH_BIN="/opt/homebrew/bin/splash-m1"
+    # Na M1/M2 podlinkuj /opt/homebrew/bin/splash -> splash-m1, żeby GUI nigdy nie odpaliło binarki M3+
+    ln -sfn "$SPLASH_BIN" /opt/homebrew/bin/splash 2>/dev/null || true
     log_ok "Zainstalowano: $($SPLASH_BIN --version 2>/dev/null || echo "$SPLASH_BIN")"
   else
     if command -v splash >/dev/null 2>&1 && [[ "$REINSTALL_APPS" -eq 0 ]]; then
@@ -899,7 +901,9 @@ for sid, _, lang_only in qwen4_splash_entries:
         "loopAdapter": str(t3_link) if t3_link.exists() else "",
         "loopAdapterEnabled": t3_link.exists(),
     }
-sc_cfg_path.write_text(json.dumps(sc_cfg, indent=2) + "\n")
+sc_cfg_text = json.dumps(sc_cfg, indent=2) + "\n"
+sc_cfg_path.write_text(sc_cfg_text)
+(sc_dir / "splash-control-config.golden.json").write_text(sc_cfg_text)
 print(f"[OK] SplashControl GUI skonfigurowane (port={splash_port}, {len(qwen4_splash_entries)} wariantów Qwen4, loop={t3_link.exists()})")
 
 # ------------------------------------------------------------------

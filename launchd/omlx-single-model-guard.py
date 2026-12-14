@@ -21,6 +21,7 @@ oMLX single-model guard & 7-day SSD cache TTL pruner.
 CLI flags (optional, for manual testing):
    --prune-cache-dry-run   Preview SSD cache files/dirs older than 7 days.
    --prune-cache-now       Force SSD cache prune immediately (ignores 6h stamp).
+   --check-splash-guard    Verify/heal SplashControl GUI config (port 8001 + splash-m1 + loop-adapters).
 
 Installed as launchd agent: ~/Library/LaunchAgents/com.hermes.omlx-single-model-guard.plist
 """
@@ -299,6 +300,96 @@ def prune_ssd_cache(force=False, dry_run=False):
     return summary
 
 
+SPLASH_CTRL_DIR = os.path.expanduser("~/Library/Application Support/SplashControl")
+SPLASH_CTRL_CFG = os.path.join(SPLASH_CTRL_DIR, "splash-control-config.json")
+SPLASH_CTRL_GOLDEN = os.path.join(SPLASH_CTRL_DIR, "splash-control-config.golden.json")
+SPLASH_M1_BIN = "/opt/homebrew/bin/splash-m1"
+SPLASH_LOOP_SRC = os.path.expanduser("~/.lmstudio/models/sliderforthewin/Looped-Qwen4-35B-A3B/mlx")
+
+
+def guard_splash_control_config(verbose=False):
+    """Self-heal SplashControl GUI config if an update resets it to port 8000 / drops splashPath or loop-adapters.
+    Leaves user GUI edits completely untouched whenever port != 8000 and splashPath is set."""
+    if not os.path.isdir(SPLASH_CTRL_DIR):
+        return
+
+    healed = []
+    # 1. Ensure loop-adapters symlinks exist (SplashControl updates can wipe the folder)
+    la_dir = os.path.join(SPLASH_CTRL_DIR, "loop-adapters")
+    if os.path.isdir(SPLASH_LOOP_SRC):
+        os.makedirs(la_dir, exist_ok=True)
+        for alias, sub in (("qwen4-t3", "default_t3"), ("qwen4-t2", "default_t2")):
+            src = os.path.join(SPLASH_LOOP_SRC, sub)
+            dst = os.path.join(la_dir, alias)
+            if os.path.isdir(src) and not os.path.exists(dst):
+                if os.path.islink(dst):
+                    os.unlink(dst)
+                os.symlink(src, dst)
+                healed.append(f"symlink:{alias}")
+
+    # 2. Check splash-control-config.json for factory reset (port==8000 or missing splashPath)
+    if not os.path.isfile(SPLASH_CTRL_CFG):
+        return
+    try:
+        with open(SPLASH_CTRL_CFG) as f:
+            cfg = json.load(f)
+    except Exception as e:
+        log("SPLASH_GUARD read error: %r" % (e,))
+        return
+
+    needs_heal = (cfg.get("port") == 8000) or (not cfg.get("splashPath"))
+    if needs_heal:
+        golden = {}
+        if os.path.isfile(SPLASH_CTRL_GOLDEN):
+            try:
+                with open(SPLASH_CTRL_GOLDEN) as f:
+                    golden = json.load(f)
+            except Exception:
+                golden = {}
+
+        # Stop SplashControl before rewriting so it doesn't flush stale defaults back over disk
+        was_running = subprocess.run(["pgrep", "-x", "SplashControl"], capture_output=True).returncode == 0
+        if was_running:
+            subprocess.run(["pkill", "-TERM", "-x", "SplashControl"], capture_output=True)
+            time.sleep(1.5)
+
+        t3_path = os.path.join(la_dir, "qwen4-t3")
+        protected = {
+            "port": golden.get("port", 8001),
+            "splashPath": golden.get("splashPath", SPLASH_M1_BIN),
+            "model": golden.get("model", "dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp"),
+            "servedModelName": golden.get("servedModelName", "default"),
+            "announceServedName": golden.get("announceServedName", False),
+            "maxContext": golden.get("maxContext", "1M"),
+            "maxMemory": golden.get("maxMemory", "80G"),
+            "maxCacheDisk": golden.get("maxCacheDisk", "16G"),
+            "kvFormat": golden.get("kvFormat", "int8"),
+            "strictThinking": golden.get("strictThinking", True),
+            "loopAdapterEnabled": golden.get("loopAdapterEnabled", os.path.exists(t3_path)),
+            "loopAdapter": golden.get("loopAdapter", t3_path),
+            "extraArgs": golden.get("extraArgs", "--offline"),
+        }
+        cfg.update(protected)
+        if golden.get("profilesByModel"):
+            cfg.setdefault("profilesByModel", {}).update(golden["profilesByModel"])
+
+        with open(SPLASH_CTRL_CFG, "w") as f:
+            json.dump(cfg, f, indent=2)
+            f.write("\n")
+        healed.append("config(port=8001,splash-m1,loop-t3)")
+
+        if was_running:
+            subprocess.run(["open", "-a", "/Applications/Splash.app"], capture_output=True)
+
+    if healed:
+        msg = "SPLASH_GUARD healed: " + ", ".join(healed)
+        log(msg)
+        if verbose:
+            print(msg)
+    elif verbose:
+        print(f"SPLASH_GUARD OK (port={cfg.get('port')}, splashPath={cfg.get('splashPath')}, loop={cfg.get('loopAdapterEnabled')})")
+
+
 def main():
     args = set(sys.argv[1:])
     if "--prune-cache-dry-run" in args:
@@ -307,8 +398,15 @@ def main():
     if "--prune-cache-now" in args:
         prune_ssd_cache(force=True, dry_run=False)
         return 0
+    if "--check-splash-guard" in args:
+        guard_splash_control_config(verbose=True)
+        return 0
 
     guard_single_model()
+    try:
+        guard_splash_control_config(verbose=False)
+    except Exception as e:
+        log("SPLASH_GUARD ERROR: %r" % (e,))
     try:
         prune_ssd_cache(force=False, dry_run=False)
     except Exception as e:
