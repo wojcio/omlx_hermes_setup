@@ -104,7 +104,7 @@ Na świeżym komputerze Mac (Apple Silicon) lub przy migracji na nowy dysk skryp
 ./switch-variant.sh 1 --local
 ```
 
-### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.0-m1.1` + `SplashControl` GUI)
+### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.1-m1` + `SplashControl` GUI)
 
 Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-4bit`, `43gb`) są gotowe do pracy z adapterem **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`mlx/default_t3` — 3 przejścia środkowych warstw `L12..27` = 72 efektywne warstwy, ~`83–96 tok/s`, **4/4 PASS** w teście A/B vs `3/4` Stock `T=1`, do `-49%` krótszy `<think>`) na osobnym porcie **`8001`** (powyżej portu `8000` serwera oMLX), w 100% offline z drafterem `incoai/Qwen4-35B-A3B-DFlash2`:
 
@@ -120,7 +120,8 @@ Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-
 ./run-looped-qwen4.sh stop
 ```
 
-- **GUI `SplashControl` (`/Applications/Splash.app`):** Skonfigurowane na port **`8001`**, silnik `/opt/homebrew/bin/splash-m1` (`1.8.0-m1.1`), `maxContext: 1M`, `kvFormat: int8`, `strictThinking: true`, `loopAdapterEnabled: true` (`qwen4-t3`), `--offline` oraz wszystkie 4 modele zarejestrowane w `~/Library/Application Support/Splash/models/` (`models=4`) — obsługuje bezpośredni start z GUI i podgląd live (`adopted_external`) instancji `./run-looped-qwen4.sh`.
+- **GUI `SplashControl` (`/Applications/Splash.app`):** Skonfigurowane na port **`8001`**, silnik `/opt/homebrew/bin/splash-m1` (`1.8.1-m1`), `maxContext: 1M`, `kvFormat: int8`, `strictThinking: true`, `loopAdapterEnabled: true` (`qwen4-t3`), `--offline` oraz wszystkie 4 modele zarejestrowane w `~/Library/Application Support/Splash/models/` (`models=4`) — obsługuje bezpośredni start z GUI i podgląd live (`adopted_external`) instancji `./run-looped-qwen4.sh`.
+- **Bezpieczny dostęp zdalny (wyłącznie Tailscale, ZERO ekspozycji w LAN):** `Splash` pozostaje zbindowany wyłącznie do `127.0.0.1:8001` (brak nasłuchu w LAN/Wi-Fi), a zdalne urządzenia w sieci Tailscale łączą się z `http://100.123.37.101:8001/v1` przez trwały tunel `tailscale serve --bg --tcp 8001 tcp://127.0.0.1:8001` (wyłączenie: `tailscale serve --tcp=8001 off`) oraz `allowedHost` w `SplashControl` / auto-detekcję `--allowed-host` w `./run-looped-qwen4.sh`.
 - **Hermes Agent (`providers.splash`):** Jeden uniwersalny wpis **`default`** („Qwen 4 Looped”, `http://127.0.0.1:8001/v1`, okno `1M`, automatyczna podmiana na IP Tailscale w `./switch-variant.sh --remote`), np. `hermes --provider splash -m default` — zawsze trafia w aktualnie załadowany model w `SplashControl`.
 - **OpenCode CLI (`splash_loop/default`) & Cherry Studio (`Splash :8001` → `Qwen 4 Looped`):** Jeden uniwersalny wpis **`default`** (`http://127.0.0.1:8001/v1`) obok pełnej listy modeli **`omlx/*`** (`http://127.0.0.1:8000/v1`).
 

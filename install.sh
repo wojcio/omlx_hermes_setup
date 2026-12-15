@@ -660,7 +660,7 @@ else
     CFG_PYTHON="${HOME}/.hermes/hermes-agent/venv/bin/python3"
   fi
   "$CFG_PYTHON" - "$SCRIPT_DIR" "$MODELS_DIR" "$OMLX_MAX_MEM" "$SPLASH_MAX_MEM" "$SPLASH_BIN" "$OMLX_PORT" "$SPLASH_PORT" <<'PY'
-import json, os, pathlib, re, secrets, shutil, sys
+import json, os, pathlib, re, secrets, shutil, subprocess, sys
 
 repo_dir = pathlib.Path(sys.argv[1])
 models_dir = pathlib.Path(sys.argv[2])
@@ -873,6 +873,21 @@ for preferred_splash in (
         primary_splash_model = preferred_splash
         break
 
+ts_allowed_hosts = []
+ts_bin = shutil.which("tailscale") or ("/usr/local/bin/tailscale" if pathlib.Path("/usr/local/bin/tailscale").exists() else None)
+if ts_bin:
+    try:
+        r_ip = subprocess.run([ts_bin, "ip", "-4"], capture_output=True, text=True, timeout=3)
+        if r_ip.returncode == 0 and r_ip.stdout.strip():
+            ts_allowed_hosts.append(r_ip.stdout.strip().splitlines()[0].strip())
+        r_st = subprocess.run([ts_bin, "status", "--json"], capture_output=True, text=True, timeout=3)
+        if r_st.returncode == 0:
+            ts_dns = (json.loads(r_st.stdout).get("Self", {}).get("DNSName") or "").rstrip(".")
+            if ts_dns:
+                ts_allowed_hosts.append(ts_dns)
+    except Exception:
+        pass
+
 sc_cfg.update({
     "port": splash_port,
     "splashPath": splash_bin,
@@ -891,6 +906,8 @@ sc_cfg.update({
     "stopOnQuit": True,
     "showTrayTps": True,
 })
+if ts_allowed_hosts:
+    sc_cfg["allowedHost"] = " ".join(ts_allowed_hosts)
 profiles = sc_cfg.setdefault("profilesByModel", {})
 for sid, _, lang_only in qwen4_splash_entries:
     profiles[sid] = {

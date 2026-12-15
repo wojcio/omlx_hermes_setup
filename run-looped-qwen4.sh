@@ -2,8 +2,10 @@
 set -euo pipefail
 
 # ==============================================================================
-# run-looped-qwen4.sh — Uruchamia Looped-Qwen4 (T=3 / T=2) przez Splash 1.8.0-m1.1
+# run-looped-qwen4.sh — Uruchamia Looped-Qwen4 (T=3 / T=2) przez Splash 1.8.1-m1
 # na osobnym porcie 8001 (powyżej portu 8000 serwera oMLX), w 100% offline.
+# Domyślnie nasłuchuje wyłącznie na 127.0.0.1 (ZERO ekspozycji w LAN) i auto-dodaje
+# --allowed-host dla lokalnego Tailscale IP/MagicDNS (do pracy z `tailscale serve`).
 #
 # Użycie:
 #   ./run-looped-qwen4.sh [official|huihui|uncensored-4bit|43gb] \
@@ -27,6 +29,7 @@ MAX_CONTEXT="1024K"
 MAX_CACHE_DISK="16G"
 FOREGROUND=0
 VARIANT="uncensored-4bit"
+ALLOWED_HOSTS=()
 
 usage() {
   cat <<EOF
@@ -43,7 +46,8 @@ Warianty modeli Qwen4-35B-A3B (wszystkie 1M kontekstu + incoai DFlash2):
 
 Opcje:
   --passes 3|2         Liczba przejść pętli środkowych warstw L12..27 (domyślnie: 3 = 72L)
-  --host ADDRESS       Adres nasłuchu (domyślnie: 127.0.0.1; użyj 0.0.0.0 pod Tailscale)
+  --host ADDRESS       Adres nasłuchu (domyślnie: 127.0.0.1; pod Tailscale użyj \`tailscale serve --bg --tcp 8001 tcp://127.0.0.1:8001\`)
+  --allowed-host HOST  Dodatkowy dozwolony nagłówek HTTP Host (powtarzalny; Tailscale IP/DNS wykrywane automatycznie)
   --port PORT          Port HTTP (domyślnie: 8001; oMLX używa 8000)
   --kv int8|nvfp4      Format KV cache (domyślnie: int8)
   --max-memory SIZE    Limit pamięci RAM dla Splasha (domyślnie: 80G)
@@ -92,6 +96,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --passes) PASSES="$2"; shift 2 ;;
     --host) HOST="$2"; shift 2 ;;
+    --allowed-host) ALLOWED_HOSTS+=("$2"); shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
     --kv) KV_FORMAT="$2"; shift 2 ;;
     --max-memory) MAX_MEMORY="$2"; shift 2 ;;
@@ -104,6 +109,24 @@ while [[ $# -gt 0 ]]; do
 done
 
 EXTRA_FLAGS=()
+# Auto-wykrywanie Tailscale IPv4 + MagicDNS dla bezpiecznego tunelu `tailscale serve` (bind zostaje 127.0.0.1)
+TS_BIN=""
+if [[ -x "/usr/local/bin/tailscale" ]]; then
+  TS_BIN="/usr/local/bin/tailscale"
+elif command -v tailscale >/dev/null 2>&1; then
+  TS_BIN="$(command -v tailscale)"
+fi
+if [[ -n "$TS_BIN" ]]; then
+  TS_IP="$("$TS_BIN" ip -4 2>/dev/null | head -n1 || true)"
+  TS_DNS="$("$TS_BIN" status --json 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print((d.get("Self",{}).get("DNSName") or "").rstrip("."))' 2>/dev/null || true)"
+  [[ -n "$TS_IP" ]] && ALLOWED_HOSTS+=("$TS_IP")
+  [[ -n "$TS_DNS" ]] && ALLOWED_HOSTS+=("$TS_DNS")
+fi
+if [[ ${#ALLOWED_HOSTS[@]} -gt 0 ]]; then
+  for h in "${ALLOWED_HOSTS[@]}"; do
+    EXTRA_FLAGS+=(--allowed-host "$h")
+  done
+fi
 case "$VARIANT" in
   official)
     MODEL_ID="mlx-community/Qwen4-35B-A3B-oQ8e-mtp"

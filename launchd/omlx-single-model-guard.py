@@ -369,6 +369,8 @@ def guard_splash_control_config(verbose=False):
             "loopAdapter": golden.get("loopAdapter", t3_path),
             "extraArgs": golden.get("extraArgs", "--offline"),
         }
+        if golden.get("allowedHost"):
+            protected["allowedHost"] = golden["allowedHost"]
         cfg.update(protected)
         if golden.get("profilesByModel"):
             cfg.setdefault("profilesByModel", {}).update(golden["profilesByModel"])
@@ -387,7 +389,10 @@ def guard_splash_control_config(verbose=False):
         if verbose:
             print(msg)
     elif verbose:
-        print(f"SPLASH_GUARD OK (port={cfg.get('port')}, splashPath={cfg.get('splashPath')}, loop={cfg.get('loopAdapterEnabled')})")
+        print(
+            f"SPLASH_GUARD OK (port={cfg.get('port')}, splashPath={cfg.get('splashPath')}, "
+            f"loop={cfg.get('loopAdapterEnabled')}, allowedHost={cfg.get('allowedHost') or 'none'})"
+        )
 
 
 def main():
