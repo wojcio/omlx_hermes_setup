@@ -1,6 +1,6 @@
 # oMLX & Hermes Setup
 
-Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.6rc2** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent v1.0.6** (schemat `v59`, lokalne STT `large-v3-turbo` PL) z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.8.2-m1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh v2 Trellis**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **41 modeli w Hermesie (43 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
+Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.6rc2** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent v1.0.6** (schemat `v59`, lokalne STT `large-v3-turbo` PL) z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.8.2-m1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh v2 Trellis**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **27 modeli w Hermesie (29 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
 
 ---
 
@@ -26,7 +26,7 @@ W grudniowym wieloetapowym benchmarku [`omlx_bench.sh --stages all`](omlx_bench.
 
 ## 📖 Pełna dokumentacja i Przewodnik Użytkownika
 
-Szczegółowy opis wszystkich **41 modeli w Hermesie (43 w oMLX)** — w tym nowych rodzin:
+Szczegółowy opis wszystkich **27 modeli w Hermesie (29 w oMLX)** — w tym nowych rodzin:
 - **`Qwen4-35B-A3B-oQ8e-mtp`** *(LIDER 1M!)* — oficjalny **Qwen 4 MoE VLM** (35B / 3B akt., 256 eksp. top-8, pełne okno **`1M` tokenów** — tylko 10/40 warstw KVCache, ~`70 GB` RAM przy 1M z 8-bit KV!, 8-bit `oQ8e` iMatrix + długokontekstowy **`incoai/Qwen4-35B-A3B-DFlash2`**, **`57.2–58.8 GB` RAM** z pełną tablicą N-gram w RAM, `trust_remote_code: true`, `activation_fp16_enabled: true`), **4/4 PASS** w `--stages all` (`401.4s`, szczyt **`156.5 tok/s`** z `incoai` DFlash2),
 - **`Swift-Qwen4-35B-A3B-MLX-8bit`** *(NOWOŚĆ — `-56.6%` `<think>`!)* — `ukisai` post-training Qwen 4 35B-A3B VLM (`57.60 GB` RAM, `1M`, `incoai` DFlash2) eliminujący overthinking: w live A/B **`1.85×` szybszy** w kodowaniu (`7.34s` vs `13.59s`, `702` vs `1617` tok. `<think>`) i **`185.0 tok/s`** na JSON-ie faktury (`1.45s`),
 - **`Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** (`mlx-community`, pełny **8-bit `oQ8e` Abliterated VLM**, `58.59 GB` RAM, `1M`, `incoai` DFlash2): TTFT **`0.23s`**, decode **`147.2 tok/s`**,

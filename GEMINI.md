@@ -10,12 +10,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **41 modeli w Hermesie (43 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **27 modeli w Hermesie (29 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 41 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 27 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
    - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.2-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
@@ -39,6 +39,14 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Wielkie czyszczenie Seagate HDD (`+1.15 TB` wolnego) i odchudzenie konfiguracji z `43 → 29` modeli w oMLX/OpenCode (`41 → 27` w Hermesie, 17 Grudnia 2026):**
+  * Usunięto z `/Volumes/Seagate_Expansion_Drive/LLM` **23 przestarzałe pozycje / duble (`~1.15 TB`)**:
+    - 3 niepodlinkowane duble modeli fizycznie obecnych na SSD (`172.3 GB`): `Qwen3.8-Flash-Next-oQ5e-mtp`, `UI-Venus-1.5-30B-A3B-qx86-hi-mlx`, `Qwen3.8-27B-Uncensored-MLX` (oryginały na SSD nienaruszone).
+    - 4 niepodpięte śmieci GGUF/temp (`12.7 GB`): `Unlimited-OCR-GGUF`, `olmOCR-2-7B-1025-GGUF`, `Minimalism`, `sync.ffs_lock`.
+    - 6 „starych ości” >6–10 mies. (`486.5 GB`): `Qwen3.5-122B-A10B-MLX-9bit`, `Qwen3-235B-A22B-MLX-4bit`, `Step-3.5-Flash-4bit`, `Qwen3-Coder-Next-MLX-9bit`, `Bielik-11B-v3.0-Instruct-MLX-8bit`, `Bielik-11B-v3.0-Huzar-MLX-8bit-v1`.
+    - 10 zastąpionych generacji/słabszych kwantów (`480.4 GB`): `Qwen3.8-Flash-Next-MTPLX-Optimized-Speed`, `DeepSeek-V4-Flash-0731-AWQ`, `Ornith-1.5-35B-A3B-Abliterated-MLX-BF16`, `flint-oQ8e`, `Qwen3.8-27B-Coder390-...`, `gemma-4-31B-it-oQ6e-mtp`, `Nanbeige4.3-33B-MLX-6bit`, `olmOCR-2-7B-1025-8bit`, `Ternary-Bonsai-2-27B-MTPLX-Optimized-Speed`, `Unlimited-OCR-8bit`.
+  * Usunięto wszystkie 14 wycofanych ID modeli z `model_settings*.json` (`29` modeli), `config*.yaml` (`27` oMLX + `1` Splash) i `opencode.json*` (`29` oMLX + `1` `splash_loop/default`) oraz ich symlinki w `~/.lmstudio/models` (`0` broken symlinks).
+  * Na Seagate HDD pozostało **8 unikalnych modeli archiwalnych (`~968 GB`)**: `DeepSeek-V4-Flash-0731-MXFP4-MLX`, `MiniMax-M3-ConfigI-MLX`, `ERNIE-5.5-Flash-Preview`, `Inkling-Small-mxfp4`, `Hy4-flash-oQ4h-mtp`, `Laguna-S-2.1-MLX-8bit`, `flint-v1.1-MLX-8bit`, `huzar/Qwen3.8-27B-FP16_huzar_v1`.
 - **Porządki SSD i migracja 15 modeli (`~1.15 TB`) na Seagate HDD (`SSD free: 570 GiB → 1.6 TiB`, 17 Grudnia 2026):**
   * **Usunięto niepodpięte śmieci (~18 GiB, 0 referencji w konfiguracjach):** `sahilchachra/Unlimited-OCR-GGUF` (`6.2G`), `lmstudio-community/olmOCR-2-7B-1025-GGUF` (`5.6G`), `ibm-granite/granite-docling-v2-2b` (`5.0G`, duplikat obok `granite-docling-v2-2b-mlx`), `RadixArk/Qwen4-35B-A3B-Dflash2` (`754M`, zastąpiony przez `incoai`) oraz `salakash/Minimalism` (`22M`).
   * **Przeniesiono 15 modeli na `/Volumes/Seagate_Expansion_Drive/LLM` z weryfikacją 1:1, symlinkami i etykietą `[HDD]` w `model_settings*.json` i `opencode.json*` (`GLM-5.3-Flash-oQ4e-mtp` świadomie pozostawiony na SSD):**
