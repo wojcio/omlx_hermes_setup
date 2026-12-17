@@ -16,6 +16,11 @@ providers:
         context_length: 1048576
         max_tokens: 32768
         supports_vision: true
+      Swift-Qwen4-35B-A3B-MLX-8bit:
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
       Qwen4-35B-A3B-Uncensored-oQ4e-mtp:
         context_window: 1048576
         context_length: 1048576
@@ -660,6 +665,7 @@ gateway:
   media_delivery_allow_dirs: []
   trust_recent_files: true
   trust_recent_files_seconds: 600
+  multiplex_profiles: true
 streaming:
   enabled: false
 sessions:
@@ -695,7 +701,7 @@ secrets:
     server_url: ''
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 0
-_config_version: 58
+_config_version: 59
 session_reset:
   mode: both
   idle_minutes: 360

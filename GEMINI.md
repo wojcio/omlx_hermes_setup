@@ -10,13 +10,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **40 modeli w Hermesie (42 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **41 modeli w Hermesie (43 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 40 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.0-m1.1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 41 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.2-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -39,6 +39,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Upgrade `Splash 1.8.2-m1`, `SplashControl v1.33.0`, `Hermes Agent v1.0.6` (schemat `v59`) oraz wdrożenie `ukisai/Swift-Qwen4-35B-A3B-MLX-8bit` (`41` modeli w Hermesie / `43` w oMLX i OpenCode, 17 Grudnia 2026):**
+  * **Splash M1 `1.8.2-m1` & SplashControl `v1.33.0`:** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.8.2-m1`** (kernele column-tile teraz również dla **AF5/AF6/AF8** — `+23–37%` szybsza warstwa ekspertów dla 8-bit Qwen4 na M2 Ultra, wsparcie `oQh v2`, brak utraty prefillu pod presją RAM; usunięto `1.8.0-m1.1`, zachowano `1.8.2-m1` + `1.8.1-m1`) oraz `/Applications/Splash.app` do **`v1.33.0`**. Zweryfikowano `READY` w `14s`, `HTTP 200` na `127.0.0.1:8001` + Tailscale `100.123.37.101:8001` oraz `SPLASH_GUARD OK` (port `8001`, `Looped T=3`, `allowedHost`).
+  * **Hermes Agent `v1.0.6` (`v58 → v59`):** Zaktualizowano z `v1.0.4` do **`v1.0.6`** (CLI, TUI, Web UI, Desktop) i zsynchronizowano migrację schematu `v59` (`multiplex_profiles: true`, `_config_version: 59`) we wszystkich 3 plikach `config*.yaml`; zweryfikowano **`42/42`** wpisów (`41 omlx + 1 splash`, `mismatches=0`).
+  * **Nowy model agentowy — [`ukisai/Swift-Qwen4-35B-A3B-MLX-8bit`](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-MLX-8bit) (`57.60 GB` RAM, `1M` kontekstu, VLM, `activation_fp16_enabled: true`, `incoai` DFlash2 4-bit adaptive):** Pobrano do `~/.lmstudio/models/ukisai/Swift-Qwen4-35B-A3B-MLX-8bit` i dodano do `model_settings*.json`, `config*.yaml` i `opencode.json*`. Live A/B na `oMLX 0.8.6rc2` vs bazowy `Qwen4-35B-A3B-oQ8e-mtp`:
+    - Ładowanie (cold): **`10.22s`** vs `14.75s` (`-31%`).
+    - Zadanie algorytmiczne Python + testy: **`7.34s`** (`702` tok. `<think>`, `141.4 tok/s`) vs `13.59s` (`1617` tok. `<think>`, `143.5 tok/s`) — **`-56.6%` tokenów myślenia, `1.85×` szybciej**.
+    - Ekstrakcja JSON z faktury PLN: **`1.45s`** (`143` tok. `<think>`, **`185.0 tok/s`**) vs `2.04s` (`192` tok. `<think>`, `145.7 tok/s`) — **`-25.5%` tokenów myślenia, `1.41×` szybciej**, pełna poprawność.
 - **Bezpieczny dostęp zdalny do `Splash :8001` wyłącznie przez Tailscale (`tailscale serve` + `allowedHost`, ZERO ekspozycji LAN, 15 Grudnia 2026):**
   * Pozostawiono serwer `Splash 1.8.1-m1` zbindowany wyłącznie do `127.0.0.1:8001` (zero nasłuchu na `0.0.0.0` / LAN, co eliminuje ekspozycję serwera bez klucza API w sieci lokalnej/Wi-Fi).
   * Uruchomiono trwały tunel TCP wyłącznie wewnątrz sieci Tailscale: `tailscale serve --bg --tcp 8001 tcp://127.0.0.1:8001` (udostępnia `100.123.37.101:8001` i `wojciechs-mac-studio.tail98d2c5.ts.net:8001` wyłącznie dla urządzeń w tailnecie; wyłączenie: `tailscale serve --tcp=8001 off`).

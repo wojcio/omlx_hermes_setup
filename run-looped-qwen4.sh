@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# run-looped-qwen4.sh — Uruchamia Looped-Qwen4 (T=3 / T=2) przez Splash 1.8.1-m1
+# run-looped-qwen4.sh — Uruchamia Looped-Qwen4 (T=3 / T=2) przez Splash 1.8.2-m1
 # na osobnym porcie 8001 (powyżej portu 8000 serwera oMLX), w 100% offline.
 # Domyślnie nasłuchuje wyłącznie na 127.0.0.1 (ZERO ekspozycji w LAN) i auto-dodaje
 # --allowed-host dla lokalnego Tailscale IP/MagicDNS (do pracy z `tailscale serve`).
