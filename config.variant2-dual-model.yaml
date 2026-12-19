@@ -11,6 +11,11 @@ providers:
     api_mode: chat_completions
     default_model: Qwen3.8-Flash-Next-oQ5e-mtp
     models:
+      NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp:
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
       Qwen4-35B-A3B-oQ8e-mtp:
         context_window: 1048576
         context_length: 1048576

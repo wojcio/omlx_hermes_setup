@@ -10,12 +10,12 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **27 modeli w Hermesie (29 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **28 modeli w Hermesie (30 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 27 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 28 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
    - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.2-m1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
@@ -39,6 +39,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Upgrade `oMLX 0.8.7` (build `4352`), `Hermes Agent v1.0.7`, `OpenCode v2.6.4`, globalna reguła TCC Check oraz wdrożenie `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (`28` modeli w Hermesie / `30` w oMLX i OpenCode, 19 Grudnia 2026):**
+  * **Pre-Flight Disk / TCC Check:** Dodano obowiązkową zasadę weryfikacji realnego dostępu do dysku (macOS TCC / `EPERM`) przed podjęciem jakichkolwiek prac do globalnego pliku zasad `~/.gemini/config/GEMINI.md`.
+  * **oMLX `v0.8.7` (build `4352`), Hermes `v1.0.7`, OpenCode `v2.6.4`:** Zaktualizowano `/Applications/oMLX.app` do stabilnego `v0.8.7` (natywne wsparcie Mistral 5 NemoChonk VLM + Lightning MTP, hotfix RAM `#6605`, Cohere Transcribe 2, MiniCPM5 MoE, poprawki parsowania tool-calli Qwen4 `#6479/#6549` i 4 równoległych DFlash `#6410`), Hermes Agent do `v1.0.7` (schemat `v59`, `29/29` kontekstów `mismatches=0`) oraz OpenCode CLI do `v2.6.4`.
+  * **Nowy model flagowy 95B/1M — [`mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`](https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp) (`54.71 GB` RAM, `mistral_large5`, MXFP4, `1M` kontekstu, VLM, język PL, Lightning MTP `depth=3`):** Pobrano do `~/.lmstudio/models/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` i dodano do `model_settings*.json`, `config*.yaml` i `opencode.json*`. Live benchmark na `oMLX 0.8.7`:
+    - Ładowanie (cold): **`15.42s`**, pamięć **`54.71 GB` RAM** (mniej niż 8-bit Qwen4).
+    - Zadanie algorytmiczne Python + testy: **`70.8 tok/s`** (`45.08s`, `2 973` tok. `<think>`, TTFT `0.34s`, Lightning MTP **`72.2%` / `2.59 tok/cykl`**).
+    - Ekstrakcja JSON z faktury PLN: **`3.88s`** (`66.8 tok/s`, TTFT `0.54s`, Lightning MTP **`69.8%` / `2.36 tok/cykl`**), czysty surowy JSON bez markdownu, 100% poprawności.
 - **Wielkie czyszczenie Seagate HDD (`+1.15 TB` wolnego) i odchudzenie konfiguracji z `43 → 29` modeli w oMLX/OpenCode (`41 → 27` w Hermesie, 17 Grudnia 2026):**
   * Usunięto z `/Volumes/Seagate_Expansion_Drive/LLM` **23 przestarzałe pozycje / duble (`~1.15 TB`)**:
     - 3 niepodlinkowane duble modeli fizycznie obecnych na SSD (`172.3 GB`): `Qwen3.8-Flash-Next-oQ5e-mtp`, `UI-Venus-1.5-30B-A3B-qx86-hi-mlx`, `Qwen3.8-27B-Uncensored-MLX` (oryginały na SSD nienaruszone).
