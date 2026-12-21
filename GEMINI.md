@@ -10,13 +10,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 1. **Pełna historia i decyzje sesji:**
    - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **28 modeli w Hermesie (30 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Tabela parametrów dla **29 modeli w Hermesie (31 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
    - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
    - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 28 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.2-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 29 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.8.2-m1.1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -39,6 +39,14 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Upgrade `Splash 1.8.2-m1.1`, `Hermes Agent v1.0.8` (schemat `v60`), `OpenCode v2.6.6` oraz wdrożenie `merge-pt/Muse-Glimmer-1.5-30B-oQ6e` (`29` modeli w Hermesie / `31` w oMLX i OpenCode, 21 Grudnia 2026):**
+  * **Splash M1 `1.8.2-m1.1`:** Zaktualizowano `/opt/homebrew/bin/splash-m1` do **`1.8.2-m1.1`** (fix `#177` wiszących startów / spadku decode do 2–3 tok/s, `+6–14%` szybszy prefill promptów; `SPLASH_M1_KEEP=2` zostawił `1.8.2-m1.1` + `1.8.2-m1`), zweryfikowano `READY` w `17s`, `HTTP 200` na `127.0.0.1:8001` i Tailscale `100.123.37.101:8001` oraz `SPLASH_GUARD OK`.
+  * **Hermes Agent `v1.0.8` (`v59 → v60`) & OpenCode `v2.6.6`:** Zaktualizowano Hermesa (416 PR-ów) i zsynchronizowano migrację `v60` (`lsp.enabled: false`, `lsp.install_strategy: manual`, `_config_version: 60`) we wszystkich 3 plikach `config*.yaml` (`30/30` kontekstów `mismatches=0`) oraz zaktualizowano OpenCode CLI do `v2.6.6`.
+  * **Nowy model Meta Dense 30B/1M — [`merge-pt/Muse-Glimmer-1.5-30B-oQ6e`](https://huggingface.co/merge-pt/Muse-Glimmer-1.5-30B-oQ6e) (`25.43 GB` RAM, `muse_glimmer`, 6-bit iMatrix z 8-bit `lm_head`, `1M` kontekstu, VLM):** Pobrano do `~/.lmstudio/models/merge-pt/Muse-Glimmer-1.5-30B-oQ6e` i dodano do `model_settings*.json`, `config*.yaml` i `opencode.json*`. Live test na `oMLX 0.8.7` (natywny patch `muse_glimmer`, bez draftera):
+    - Ładowanie (cold): **`8.19s`**, pamięć **`25.43 GB` RAM**.
+    - Kodowanie (`algo`): **`22.1 tok/s`** (`111.25s`, `2 223` tok. `<think>`, TTFT `1.42s`, 100% poprawny kod).
+    - Faktura PLN → JSON: **`23.0 tok/s`** (`33.48s`, `679` tok. `<think>`, TTFT `1.71s`, czysty surowy JSON bez markdownu, 100% poprawny).
+    - *(Dense 30B bez DFlash2 — kandydat do przyspieszenia drafterem `DFlash2` lub pod `Splash 1.9.0-m1` po jego wydaniu.)*
 - **Upgrade `oMLX 0.8.7` (build `4352`), `Hermes Agent v1.0.7`, `OpenCode v2.6.4`, globalna reguła TCC Check oraz wdrożenie `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (`28` modeli w Hermesie / `30` w oMLX i OpenCode, 19 Grudnia 2026):**
   * **Pre-Flight Disk / TCC Check:** Dodano obowiązkową zasadę weryfikacji realnego dostępu do dysku (macOS TCC / `EPERM`) przed podjęciem jakichkolwiek prac do globalnego pliku zasad `~/.gemini/config/GEMINI.md`.
   * **oMLX `v0.8.7` (build `4352`), Hermes `v1.0.7`, OpenCode `v2.6.4`:** Zaktualizowano `/Applications/oMLX.app` do stabilnego `v0.8.7` (natywne wsparcie Mistral 5 NemoChonk VLM + Lightning MTP, hotfix RAM `#6605`, Cohere Transcribe 2, MiniCPM5 MoE, poprawki parsowania tool-calli Qwen4 `#6479/#6549` i 4 równoległych DFlash `#6410`), Hermes Agent do `v1.0.7` (schemat `v59`, `29/29` kontekstów `mismatches=0`) oraz OpenCode CLI do `v2.6.4`.

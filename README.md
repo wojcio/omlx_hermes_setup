@@ -1,6 +1,6 @@
 # oMLX & Hermes Setup
 
-Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.7** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent v1.0.7** (schemat `v59`, lokalne STT `large-v3-turbo` PL) z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.8.2-m1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh v2 Trellis**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **28 modeli w Hermesie (30 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
+Zestaw zoptymalizowanych konfiguracji dla **oMLX 0.8.7** (Apple **MLX 0.32.5**, `mlx-lm`, `mlx-vlm`, `transformers 5.25`, sufit pamięci **186 GB RAM**) oraz **Hermes Agent v1.0.8** (schemat `v60`, lokalne STT `large-v3-turbo` PL) z precyzyjnie dobranymi oknami kontekstu (`max_context` do **512k/1M**), limitami wyjściowymi (`max_tokens`), akceleracją sprzętową (**Splash M1 1.8.2-m1.1**, **DFlash2**, **Lightning MTP**, **DSpark**, **oQh v2 Trellis**, **LoopCD**, **Fused MoE & GDN/KDA**, **Affine `hc_fused`**, **FP16 Activation Recast**) oraz parametrami próbkowania (`temperature`, `top_p`, `top_k`, `repetition_penalty`, `min_p`, `presence_penalty`) dla **29 modeli w Hermesie (31 w oMLX)** na Apple Silicon (M2 Ultra / MLX).
 
 ---
 
@@ -26,7 +26,8 @@ W grudniowym wieloetapowym benchmarku [`omlx_bench.sh --stages all`](omlx_bench.
 
 ## 📖 Pełna dokumentacja i Przewodnik Użytkownika
 
-Szczegółowy opis wszystkich **28 modeli w Hermesie (30 w oMLX)** — w tym nowych rodzin:
+Szczegółowy opis wszystkich **29 modeli w Hermesie (31 w oMLX)** — w tym nowych rodzin:
+- **`Muse-Glimmer-1.5-30B-oQ6e`** *(NOWOŚĆ — Meta Dense 30B/1M VLM!)* — `merge-pt` 6-bit iMatrix (`25.43 GB` RAM, 8-bit `lm_head`, `1M`, VLM, natywny parser `muse_glimmer` w `oMLX 0.8.7`, ładowanie `8.19s`, `22.1–23.0 tok/s` bez draftera — gotowy pod przyszłe DFlash2 / `Splash 1.9.0-m1`),
 - **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** *(NOWOŚĆ — Mistral 5 Nano 95B/1M!)* — wspólny model Mistral + NVIDIA (95.2B MoE / 6.7B akt., MXFP4, **`54.71 GB` RAM**, okno **`1M`**, VLM, PL, Lightning MTP `72.2% / 2.59 tok/cykl`): **`66.8–70.8 tok/s`** na `oMLX 0.8.7`, TTFT `0.34s`, Intelligence Index `35.7` (wyżej niż `Qwen3.8-Flash-Next` przy połowie RAM-u),
 - **`Qwen4-35B-A3B-oQ8e-mtp`** *(LIDER 1M!)* — oficjalny **Qwen 4 MoE VLM** (35B / 3B akt., 256 eksp. top-8, pełne okno **`1M` tokenów** — tylko 10/40 warstw KVCache, ~`70 GB` RAM przy 1M z 8-bit KV!, 8-bit `oQ8e` iMatrix + długokontekstowy **`incoai/Qwen4-35B-A3B-DFlash2`**, **`57.2–58.8 GB` RAM** z pełną tablicą N-gram w RAM, `trust_remote_code: true`, `activation_fp16_enabled: true`), **4/4 PASS** w `--stages all` (`401.4s`, szczyt **`156.5 tok/s`** z `incoai` DFlash2),
 - **`Swift-Qwen4-35B-A3B-MLX-8bit`** *(NOWOŚĆ — `-56.6%` `<think>`!)* — `ukisai` post-training Qwen 4 35B-A3B VLM (`57.60 GB` RAM, `1M`, `incoai` DFlash2) eliminujący overthinking: w live A/B **`1.85×` szybszy** w kodowaniu (`7.34s` vs `13.59s`, `702` vs `1617` tok. `<think>`) i **`185.0 tok/s`** na JSON-ie faktury (`1.45s`),
@@ -106,7 +107,7 @@ Na świeżym komputerze Mac (Apple Silicon) lub przy migracji na nowy dysk skryp
 ./switch-variant.sh 1 --local
 ```
 
-### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.2-m1` + `SplashControl v1.33.0` GUI)
+### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.2-m1.1` + `SplashControl v1.33.0` GUI)
 
 Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-4bit`, `43gb`) są gotowe do pracy z adapterem **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`mlx/default_t3` — 3 przejścia środkowych warstw `L12..27` = 72 efektywne warstwy, ~`83–96 tok/s`, **4/4 PASS** w teście A/B vs `3/4` Stock `T=1`, do `-49%` krótszy `<think>`) na osobnym porcie **`8001`** (powyżej portu `8000` serwera oMLX), w 100% offline z drafterem `incoai/Qwen4-35B-A3B-DFlash2`:
 
@@ -122,7 +123,7 @@ Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-
 ./run-looped-qwen4.sh stop
 ```
 
-- **GUI `SplashControl` (`/Applications/Splash.app`):** Skonfigurowane na port **`8001`**, silnik `/opt/homebrew/bin/splash-m1` (`1.8.2-m1`), `maxContext: 1M`, `kvFormat: int8`, `strictThinking: true`, `loopAdapterEnabled: true` (`qwen4-t3`), `--offline` oraz wszystkie 4 modele zarejestrowane w `~/Library/Application Support/Splash/models/` (`models=4`) — obsługuje bezpośredni start z GUI i podgląd live (`adopted_external`) instancji `./run-looped-qwen4.sh`.
+- **GUI `SplashControl` (`/Applications/Splash.app`):** Skonfigurowane na port **`8001`**, silnik `/opt/homebrew/bin/splash-m1` (`1.8.2-m1.1`), `maxContext: 1M`, `kvFormat: int8`, `strictThinking: true`, `loopAdapterEnabled: true` (`qwen4-t3`), `--offline` oraz wszystkie 4 modele zarejestrowane w `~/Library/Application Support/Splash/models/` (`models=4`) — obsługuje bezpośredni start z GUI i podgląd live (`adopted_external`) instancji `./run-looped-qwen4.sh`.
 - **Bezpieczny dostęp zdalny (wyłącznie Tailscale, ZERO ekspozycji w LAN):** `Splash` pozostaje zbindowany wyłącznie do `127.0.0.1:8001` (brak nasłuchu w LAN/Wi-Fi), a zdalne urządzenia w sieci Tailscale łączą się z `http://100.123.37.101:8001/v1` przez trwały tunel `tailscale serve --bg --tcp 8001 tcp://127.0.0.1:8001` (wyłączenie: `tailscale serve --tcp=8001 off`) oraz `allowedHost` w `SplashControl` / auto-detekcję `--allowed-host` w `./run-looped-qwen4.sh`.
 - **Hermes Agent (`providers.splash`):** Jeden uniwersalny wpis **`default`** („Qwen 4 Looped”, `http://127.0.0.1:8001/v1`, okno `1M`, automatyczna podmiana na IP Tailscale w `./switch-variant.sh --remote`), np. `hermes --provider splash -m default` — zawsze trafia w aktualnie załadowany model w `SplashControl`.
 - **OpenCode CLI (`splash_loop/default`) & Cherry Studio (`Splash :8001` → `Qwen 4 Looped`):** Jeden uniwersalny wpis **`default`** (`http://127.0.0.1:8001/v1`) obok pełnej listy modeli **`omlx/*`** (`http://127.0.0.1:8000/v1`).
