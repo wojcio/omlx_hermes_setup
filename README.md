@@ -107,7 +107,7 @@ Na świeżym komputerze Mac (Apple Silicon) lub przy migracji na nowy dysk skryp
 ./switch-variant.sh 1 --local
 ```
 
-### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.2-m1.1` + `SplashControl v1.33.0` GUI)
+### 🔁 Tryb `Looped-Qwen4` (`T=3` / 72 warstwy) na osobnym porcie `8001` (`Splash 1.8.2-m1.1` + `SplashControl v1.34.0` GUI)
 
 Wszystkie 4 lokalne warianty `Qwen4-35B-A3B` (`official`, `huihui`, `uncensored-4bit`, `43gb`) są gotowe do pracy z adapterem **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`mlx/default_t3` — 3 przejścia środkowych warstw `L12..27` = 72 efektywne warstwy, ~`83–96 tok/s`, **4/4 PASS** w teście A/B vs `3/4` Stock `T=1`, do `-49%` krótszy `<think>`) na osobnym porcie **`8001`** (powyżej portu `8000` serwera oMLX), w 100% offline z drafterem `incoai/Qwen4-35B-A3B-DFlash2`:
 
