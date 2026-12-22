@@ -39,6 +39,13 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Upgrade `oMLX 0.8.8` (build `4426`), `SplashControl v1.35.0`, live benchmark `NemoChonk-Nano` (`+35.7%` → `96.1 tok/s`!) oraz test `Muse-Glimmer DFlash2` (22 Grudnia 2026):**
+  * **`oMLX 0.8.8` (build `4426`):** Nowe szybkie kernele decode/prefill dla `NemoChonk` na M1–M4 (`#6729`), szybszy decode >64K (`+15%`), fix myślników w narzędziach MCP (`#6647`), natywne DFlash dla `Qwen3.8-Flash-Next` i `GLM-5.3` (`#6728/#6782`), multi-LoRA per request (`#6361`), fix `<s>`/`</s>` w kodzie (`#6675`) i tool-calli w nawiasach (`#6768`).
+  * **Live A/B `NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (`54.61 GB` RAM) na `oMLX 0.8.8` vs `0.8.7`:**
+    - Kodowanie (`algo`): **`96.1 tok/s`** (`18.94s`, MTP **`74.6%` / `2.91 tok/cykl`**) vs `70.8 tok/s` (`45.08s`) na `0.8.7` (**`+35.7%` szybciej**!).
+    - Faktura PLN → JSON: **`84.0 tok/s`** (`2.68s`, TTFT **`0.02s`**) vs `66.8 tok/s` (`3.88s`) na `0.8.7` (**`+25.7%` szybciej**!).
+  * **Test `kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit` (`1.6 GiB`) z 6-bitowym `Muse-Glimmer-1.5-30B-oQ6e`:** Drafter załadował się czysto (`90%` akceptacji na `d1`), ale na 6-bitowym Dense 30B na M2 Ultra `DraftDepthController` przyciął głębokość do `d1` (`d2..d8=0`), dając `21.6 tok/s` vs `22.1–23.0 tok/s` bez draftera — wyłączono `dflash_enabled: false` (ścieżka draftera zachowana w `model_settings*.json`).
+  * **`SplashControl v1.35.0`:** Zaktualizowano `/Applications/Splash.app` (`SHA-256 OK`: wsparcie LoRA, pasek pending-restart, `reasoning_effort` w coding runs OpenCode); zweryfikowano `adopt_listener` `PID 58768`, **`endpoints port=8001 status=up ready=up`**, `HTTP 200` lokalnie + Tailscale i `SPLASH_GUARD OK`.
 - **Upgrade `SplashControl v1.34.0` — naprawa naszego zgłoszenia [`vlewin/splash-control#97`](https://github.com/vlewin/splash-control/issues/97) (`ready=up` i powrót telemetrii GUI, 21 Grudnia 2026):**
   * Zainstalowano `/Applications/Splash.app` **`v1.34.0`** (weryfikacja `SHA-256 OK`), zawierający commit `e26e4c0` (`decode streamed_table.file_cache.cached as a bool, closes #97`) + nową zakładkę *Harbor coding benchmark*.
   * Zweryfikowano na żywo: `SplashControl v1.34.0` zaadoptował `Splash 1.8.2-m1.1` (`PID 58768`, `dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp`, `127.0.0.1:8001` + Tailscale `100.123.37.101:8001`), w [splash-control.log](file:///Users/wojcio/Library/Logs/SplashControl/splash-control.log) pojawiło się **`endpoints port=8001 status=up ready=up`**, a `stats.json` natychmiast zapisało świeżą próbkę telemetrii (`SPLASH_GUARD OK`).
