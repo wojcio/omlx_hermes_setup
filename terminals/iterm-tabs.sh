@@ -7,7 +7,7 @@ tell application "iTerm"
     activate
     set newWin to (create window with profile "Mikrus-root")
     tell newWin
-        set t2 to (create tab with profile "Mikrua-wojcio")
+        set t2 to (create tab with profile "Mikrus-wojcio")
         set t3 to (create tab with profile "Omlx_local_AI")
         set t4 to (create tab with profile "ComfyUI")
         set t5 to (create tab with profile "Opencode")

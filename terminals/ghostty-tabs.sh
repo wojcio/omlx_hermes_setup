@@ -13,12 +13,12 @@ tell application "Ghostty"
     set win to new window with configuration cfg1
     set name override of (selected tab of win) to "🔴 Mikrus-root"
 
-    -- 2. Mikrua-wojcio (zielony)
+    -- 2. Mikrus-wojcio (zielony)
     set cfg2 to new surface configuration
     set initial working directory of cfg2 to "/Users/wojcio"
     set environment variables of cfg2 to {"GHOSTTY_TAB_BG=#101f15"}
     set t2 to new tab in win with configuration cfg2
-    set name override of t2 to "🟢 Mikrua-wojcio"
+    set name override of t2 to "🟢 Mikrus-wojcio"
 
     -- 3. Omlx_local_AI (aqua-horizon / niebieski)
     set cfg3 to new surface configuration
