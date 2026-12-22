@@ -39,6 +39,11 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Wdrożenie `incoai/GLM-5.3-Flash-DFlash2` dla `GLM-5.3-Flash-oQ4e-mtp` (`+17.8–20.0%` → do `40.8 tok/s` na 320B MoE!, 22 Grudnia 2026):**
+  * Pobrano oficjalny drafter [`incoai/GLM-5.3-Flash-DFlash2`](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) (`2.2 GiB` na dysku; oMLX 0.8.8 kwantyzuje 47 warstw w locie do 4-bit = tylko `+0.78 GB` RAM → `174.68 GB` łącznie w RAM) i podpięto go do `GLM-5.3-Flash-oQ4e-mtp` we wszystkich 3 plikach `model_settings*.json` (`dflash_enabled: true`, `mtp_enabled: false`).
+  * **Live A/B na `oMLX 0.8.8` (`GLM-5.3-Flash-oQ4e-mtp`, wbudowane MTP vs `incoai/GLM-5.3-Flash-DFlash2`):**
+    - Kodowanie (`algo`): **`33.1 tok/s`** (DFlash2 **`86.6%` / `3.57 tok/cykl`** aż do `d7`) vs `28.1 tok/s` MTP (**`+17.8%` szybciej**).
+    - Faktura PLN → JSON: **`40.8 tok/s`** (`12.72s`, TTFT `0.22s`, DFlash2 **`92.9%` / `4.29 tok/cykl`**) vs `34.0 tok/s` (`13.79s`) MTP (**`+20.0%` szybciej**).
 - **Upgrade `oMLX 0.8.8` (build `4426`), `SplashControl v1.35.0`, live benchmark `NemoChonk-Nano` (`+35.7%` → `96.1 tok/s`!) oraz test `Muse-Glimmer DFlash2` (22 Grudnia 2026):**
   * **`oMLX 0.8.8` (build `4426`):** Nowe szybkie kernele decode/prefill dla `NemoChonk` na M1–M4 (`#6729`), szybszy decode >64K (`+15%`), fix myślników w narzędziach MCP (`#6647`), natywne DFlash dla `Qwen3.8-Flash-Next` i `GLM-5.3` (`#6728/#6782`), multi-LoRA per request (`#6361`), fix `<s>`/`</s>` w kodzie (`#6675`) i tool-calli w nawiasach (`#6768`).
   * **Live A/B `NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (`54.61 GB` RAM) na `oMLX 0.8.8` vs `0.8.7`:**

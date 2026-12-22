@@ -626,15 +626,16 @@
       "moe_expert_offload_enabled": false,
       "moe_expert_offload_resident_fraction": 0.86,
       "specprefill_enabled": false,
-      "dflash_enabled": false,
-      "mtp_enabled": true,
+      "dflash_enabled": true,
+      "mtp_enabled": false,
       "vlm_mtp_enabled": false,
       "is_pinned": false,
       "is_default": false,
       "is_hidden": false,
       "is_favorite": true,
       "trust_remote_code": true,
-      "embedding_audio_enabled": false
+      "embedding_audio_enabled": false,
+      "dflash_draft_model": "/Users/wojcio/.lmstudio/models/incoai/GLM-5.3-Flash-DFlash2"
     },
     "gemma-4-12B-it-oQ8e-mtp": {
       "max_context_window": 262144,
