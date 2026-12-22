@@ -16,7 +16,7 @@ oMLX single-model guard, heavy-model RAM guard & 7-day SSD cache TTL pruner.
    - Gracefully quits non-allowlisted user GUI apps via SIGTERM (no AppleEvents
      TCC prompts), keeping only:
        Tailscale, Wispr Flow, Caffeine, LuLu, Maccy, BetterDisplay, Stats,
-       oMLX, Wave, iTerm2, Terminal + macOS core UI.
+       Rectangle, oMLX, Wave, iTerm2, Terminal + macOS core UI.
    - Once the heavy model is unloaded from oMLX, automatically relaunches
      /Applications/Splash.app in background (only if it was running before).
 
@@ -86,6 +86,7 @@ HEAVY_KEEP_BUNDLE_IDS = {
     "org.p0deje.Maccy",
     "pro.betterdisplay.BetterDisplay",
     "eu.exelban.Stats",
+    "com.knollsoft.Rectangle",
     # Local LLM server & terminals
     "app.omlx",
     "dev.commandline.waveterm",
@@ -128,6 +129,7 @@ HEAVY_KEEP_APP_NAMES = {
     "maccy.app",
     "betterdisplay.app",
     "stats.app",
+    "rectangle.app",
     "omlx.app",
     "wave.app",
     "iterm.app",
