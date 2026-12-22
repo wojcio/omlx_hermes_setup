@@ -42,23 +42,24 @@ on run argv
         -- 1. Mikrus-root (czerwony)
         set cfg1 to new surface configuration
         set initial working directory of cfg1 to "/Users/wojcio"
-        set environment variables of cfg1 to {"GHOSTTY_TAB_BG=#221113"}
+        set environment variables of cfg1 to {"GHOSTTY_TAB_BG=#221113", "GHOSTTY_NO_AUTOSTART=1"}
         set win to new window with configuration cfg1
         set name override of (selected tab of win) to "🔴 Mikrus-root"
 
         -- 2. Mikrus-wojcio (zielony)
         set cfg2 to new surface configuration
         set initial working directory of cfg2 to "/Users/wojcio"
-        set environment variables of cfg2 to {"GHOSTTY_TAB_BG=#101f15"}
+        set environment variables of cfg2 to {"GHOSTTY_TAB_BG=#101f15", "GHOSTTY_NO_AUTOSTART=1"}
         set t2 to new tab in win with configuration cfg2
         set name override of t2 to "🟢 Mikrus-wojcio"
 
         -- 3. Omlx_local_AI (aqua-horizon / niebieski) -> agy -c
         set cfg3 to new surface configuration
         set initial working directory of cfg3 to "/Users/wojcio/Desktop/Devel/omlx_hermes_config"
-        set environment variables of cfg3 to {"GHOSTTY_TAB_BG=#0f1d28"}
         if doAutostart then
-            set initial input of cfg3 to "agy -c" & linefeed
+            set environment variables of cfg3 to {"GHOSTTY_TAB_BG=#0f1d28", "GHOSTTY_AUTOSTART_CMD=agy -c"}
+        else
+            set environment variables of cfg3 to {"GHOSTTY_TAB_BG=#0f1d28", "GHOSTTY_NO_AUTOSTART=1"}
         end if
         set t3 to new tab in win with configuration cfg3
         set name override of t3 to "🔵 Omlx_local_AI"
@@ -66,16 +67,17 @@ on run argv
         -- 4. ComfyUI (zielony)
         set cfg4 to new surface configuration
         set initial working directory of cfg4 to "/Users/wojcio"
-        set environment variables of cfg4 to {"GHOSTTY_TAB_BG=#112119"}
+        set environment variables of cfg4 to {"GHOSTTY_TAB_BG=#112119", "GHOSTTY_NO_AUTOSTART=1"}
         set t4 to new tab in win with configuration cfg4
         set name override of t4 to "🟢 ComfyUI"
 
         -- 5. Opencode (ciemny grafit) -> opencode
         set cfg5 to new surface configuration
         set initial working directory of cfg5 to "/Users/wojcio/Desktop/Devel/ocr3_test"
-        set environment variables of cfg5 to {"GHOSTTY_TAB_BG=#16181d"}
         if doAutostart then
-            set initial input of cfg5 to "opencode" & linefeed
+            set environment variables of cfg5 to {"GHOSTTY_TAB_BG=#16181d", "GHOSTTY_AUTOSTART_CMD=opencode"}
+        else
+            set environment variables of cfg5 to {"GHOSTTY_TAB_BG=#16181d", "GHOSTTY_NO_AUTOSTART=1"}
         end if
         set t5 to new tab in win with configuration cfg5
         set name override of t5 to "⚪ Opencode"
@@ -83,9 +85,10 @@ on run argv
         -- 6. Hermes (ciepły bursztyn) -> hermes
         set cfg6 to new surface configuration
         set initial working directory of cfg6 to "/Users/wojcio"
-        set environment variables of cfg6 to {"GHOSTTY_TAB_BG=#1c1812"}
         if doAutostart then
-            set initial input of cfg6 to "hermes" & linefeed
+            set environment variables of cfg6 to {"GHOSTTY_TAB_BG=#1c1812", "GHOSTTY_AUTOSTART_CMD=hermes"}
+        else
+            set environment variables of cfg6 to {"GHOSTTY_TAB_BG=#1c1812", "GHOSTTY_NO_AUTOSTART=1"}
         end if
         set t6 to new tab in win with configuration cfg6
         set name override of t6 to "🟡 Hermes"

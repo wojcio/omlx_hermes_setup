@@ -1574,20 +1574,70 @@ PYEOF
       log_ok "Skrypt 6 zakładek Ghostty zapisany (${dst_tabs})."
     fi
 
-    # Idempotentny blok w ~/.zshrc: per-tab tła OSC 11 (GHOSTTY_TAB_BG) + alias gtabs
+    # Idempotentny blok w ~/.zshrc: per-tab tła OSC 11 (GHOSTTY_TAB_BG) + autostart + alias gtabs
     touch "$zshrc"
     if ! grep -q "# >>> terminal-workspace-tabs >>>" "$zshrc"; then
       cat >> "$zshrc" <<EOF
 
 # >>> terminal-workspace-tabs >>>
-# Per-tab background color for Ghostty (set via GHOSTTY_TAB_BG env var)
-if [[ -n "\${GHOSTTY_TAB_BG:-}" && -t 1 ]]; then
-  printf '\e]11;%s\a' "\$GHOSTTY_TAB_BG"
-fi
 alias gtabs="${dst_tabs}"
+
+# Ghostty: per-tab background (OSC 11) + one-shot autostart (works both via gtabs and window-save-state)
+if [[ "\${TERM_PROGRAM:-}" == "ghostty" && -o interactive && -t 0 && -t 1 && -z "\${GHOSTTY_AUTOSTART_DONE:-}" ]]; then
+  export GHOSTTY_AUTOSTART_DONE=1
+
+  if [[ -z "\${GHOSTTY_TAB_BG:-}" && -z "\${GHOSTTY_AUTOSTART_CMD:-}" && -n "\${TTY:-}" ]]; then
+    _ghostty_lookup_title() {
+      osascript - "\${TTY}" <<'APPLESCRIPT' 2>/dev/null || true
+on run argv
+    set targetTty to item 1 of argv
+    tell application "Ghostty"
+        repeat with w in windows
+            repeat with t in tabs of w
+                repeat with term in terminals of t
+                    if (tty of term) is targetTty then
+                        return (name of t)
+                    end if
+                end repeat
+            end repeat
+        end repeat
+    end tell
+    return ""
+end run
+APPLESCRIPT
+    }
+    _ghostty_tab_title="\$(_ghostty_lookup_title)"
+    if [[ -z "\$_ghostty_tab_title" ]]; then
+      sleep 0.2
+      _ghostty_tab_title="\$(_ghostty_lookup_title)"
+    fi
+    unset -f _ghostty_lookup_title
+
+    case "\$_ghostty_tab_title" in
+      *Mikrus-root*)   GHOSTTY_TAB_BG="#221113" ;;
+      *Mikrus-wojcio*) GHOSTTY_TAB_BG="#101f15" ;;
+      *Omlx_local_AI*) GHOSTTY_TAB_BG="#0f1d28"; GHOSTTY_AUTOSTART_CMD="agy -c" ;;
+      *ComfyUI*)       GHOSTTY_TAB_BG="#112119" ;;
+      *Opencode*)      GHOSTTY_TAB_BG="#16181d"; GHOSTTY_AUTOSTART_CMD="opencode" ;;
+      *Hermes*)        GHOSTTY_TAB_BG="#1c1812"; GHOSTTY_AUTOSTART_CMD="hermes" ;;
+    esac
+    unset _ghostty_tab_title
+  fi
+
+  if [[ -n "\${GHOSTTY_TAB_BG:-}" ]]; then
+    printf '\e]11;%s\a' "\$GHOSTTY_TAB_BG"
+  fi
+
+  if [[ -n "\${GHOSTTY_AUTOSTART_CMD:-}" && -z "\${GHOSTTY_NO_AUTOSTART:-}" ]]; then
+    _ghostty_cmd="\$GHOSTTY_AUTOSTART_CMD"
+    unset GHOSTTY_AUTOSTART_CMD
+    eval "\$_ghostty_cmd"
+    unset _ghostty_cmd
+  fi
+fi
 # <<< terminal-workspace-tabs <<<
 EOF
-      log_ok "Dodano hook OSC 11 (GHOSTTY_TAB_BG) oraz alias 'gtabs' do ${zshrc}."
+      log_ok "Dodano hook OSC 11 (GHOSTTY_TAB_BG), autostart oraz alias 'gtabs' do ${zshrc}."
     else
       log_ok "Blok terminal-workspace-tabs już obecny w ${zshrc}."
     fi
