@@ -10,7 +10,7 @@
         <string>/Users/wojcio/.hermes/scripts/omlx-single-model-guard.py</string>
     </array>
     <key>StartInterval</key>
-    <integer>180</integer>
+    <integer>15</integer>
     <key>RunAtLoad</key>
     <true/>
     <key>ProcessType</key>
