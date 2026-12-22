@@ -12,10 +12,11 @@
 #   4. Hermes Agent (~/.local/bin/hermes)              — provider omlx (:8000) + splash (:8001)
 #   5. OpenCode CLI (~/.opencode/bin/opencode)         — provider omlx (:8000) + splash_loop (:8001)
 #   6. Cherry Studio (/Applications/Cherry Studio.app) — provider oMLX (:8000) + Splash (:8001)
+#   7. Ghostty (/Applications/Ghostty.app)             — natywny terminal Metal + 6 zakładek (gtabs)
 #
 # Następnie pyta o katalog modeli, proponuje TOP 5 najlepszych modeli
 # odwzorowujących wszystkie 7 ról z projektu (HowTo_JakUzywac.md) i automatycznie
-# konfiguruje oMLX, Splash/SplashControl, Hermesa, OpenCode oraz Cherry Studio.
+# konfiguruje oMLX, Splash/SplashControl, Hermesa, OpenCode, Cherry Studio oraz Ghostty.
 # ==============================================================================
 
 set -euo pipefail
@@ -30,6 +31,7 @@ SKIP_APPS=0
 SKIP_DOWNLOAD=0
 SKIP_SPLASH_REGISTER=0
 SKIP_CHERRY=0
+SKIP_GHOSTTY=0
 REINSTALL_APPS=0
 DRY_RUN=0
 NON_INTERACTIVE=0
@@ -56,7 +58,7 @@ usage() {
 Użycie: ./install.sh [opcje]
 
 Skrypt do stawiania nowego środowiska:
-  Splash + SplashControl GUI (:8001) + oMLX (:8000) + Hermes Agent + OpenCode + Cherry Studio
+  Splash + SplashControl GUI (:8001) + oMLX (:8000) + Hermes Agent + OpenCode + Cherry Studio + Ghostty
   oraz automatycznej konfiguracji Top 5 modeli pokrywających wszystkie 7 ról projektu.
 
 Opcje:
@@ -66,7 +68,8 @@ Opcje:
   --skip-download          Pomija pobieranie modeli z Hugging Face (konfiguruje obecne)
   --skip-splash-register   Pomija jednorazową rejestrację SHA-256 modeli w Splash GUI
   --skip-cherry            Pomija wstrzyknięcie providerów (CDP) do aplikacji Cherry Studio
-  --reinstall              Wymusza ponowną instalację/aktualizację wszystkich 6 narzędzi
+  --skip-ghostty           Pomija instalację i konfigurację terminala Ghostty
+  --reinstall              Wymusza ponowną instalację/aktualizację wszystkich 7 narzędzi
   --yes                    Tryb bez interakcji (używa domyślnych/podanych flag)
   --dry-run                Symulacja planu instalacji bez zapisywania zmian na dysku
   -h, --help               Wyświetla tę pomoc
@@ -87,6 +90,7 @@ while [[ $# -gt 0 ]]; do
     --skip-download)        SKIP_DOWNLOAD=1; shift ;;
     --skip-splash-register) SKIP_SPLASH_REGISTER=1; shift ;;
     --skip-cherry)          SKIP_CHERRY=1; shift ;;
+    --skip-ghostty)         SKIP_GHOSTTY=1; shift ;;
     --reinstall)            REINSTALL_APPS=1; shift ;;
     --yes|-y)               NON_INTERACTIVE=1; shift ;;
     --dry-run)              DRY_RUN=1; shift ;;
@@ -162,9 +166,9 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
 fi
 
 # ==============================================================================
-# KROK 2: Instalacja 6 komponentów stacku (Homebrew, Splash, Splash GUI, oMLX, Hermes, OpenCode, Cherry Studio)
+# KROK 2: Instalacja 7 komponentów stacku (Homebrew, Splash, Splash GUI, oMLX, Hermes, OpenCode, Cherry Studio, Ghostty)
 # ==============================================================================
-log_step "2/6 Instalacja stacku (Splash, SplashControl GUI, oMLX, Hermes, OpenCode, Cherry Studio)"
+log_step "2/6 Instalacja stacku (Splash, SplashControl GUI, oMLX, Hermes, OpenCode, Cherry Studio, Ghostty)"
 
 install_homebrew() {
   if command -v brew >/dev/null 2>&1; then
@@ -402,6 +406,31 @@ install_cherry_studio() {
   log_ok "Cherry Studio zainstalowane (/Applications/Cherry Studio.app)."
 }
 
+install_ghostty() {
+  if [[ "$SKIP_GHOSTTY" -eq 1 ]]; then
+    log_warn "Pomijam instalację Ghostty (--skip-ghostty)."
+    return 0
+  fi
+  if [[ -d "/Applications/Ghostty.app" && "$REINSTALL_APPS" -eq 0 ]]; then
+    local ver
+    ver="$(defaults read "/Applications/Ghostty.app/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo 'nieznana')"
+    log_ok "Ghostty już zainstalowane (/Applications/Ghostty.app, v${ver})."
+    return 0
+  fi
+  log_ok "Instaluję Ghostty przez Homebrew Cask (ghostty)..."
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf "${DIM}[DRY-RUN] brew install --cask ghostty -> /Applications/Ghostty.app${RESET}\n"
+    return 0
+  fi
+  if [[ "$REINSTALL_APPS" -eq 1 ]]; then
+    brew reinstall --cask ghostty
+  else
+    brew install --cask ghostty
+  fi
+  xattr -dr com.apple.quarantine "/Applications/Ghostty.app" 2>/dev/null || true
+  log_ok "Ghostty zainstalowane (/Applications/Ghostty.app)."
+}
+
 SPLASH_BIN="/opt/homebrew/bin/splash-m1"
 if [[ "$IS_M1_OR_M2" -eq 0 && ! -x "$SPLASH_BIN" ]]; then
   SPLASH_BIN="/opt/homebrew/bin/splash"
@@ -417,6 +446,7 @@ else
   install_hermes
   install_opencode
   install_cherry_studio
+  install_ghostty
 fi
 
 # ==============================================================================
@@ -642,9 +672,9 @@ PY
 patch_qwen4_tokenizer_compat
 
 # ==============================================================================
-# KROK 5: Automatyczna konfiguracja oMLX, Splash/SplashControl, Hermesa, OpenCode i Cherry Studio
+# KROK 5: Automatyczna konfiguracja oMLX, Splash/SplashControl, Hermesa, OpenCode, Cherry Studio i Ghostty
 # ==============================================================================
-log_step "5/6 Konfiguracja oMLX (:8000), Splash/SplashControl (:8001), Hermesa, OpenCode i Cherry Studio"
+log_step "5/6 Konfiguracja oMLX (:8000), Splash/SplashControl (:8001), Hermesa, OpenCode, Cherry Studio i Ghostty"
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
   printf "${DIM}[DRY-RUN] Konfiguracja:${RESET}\n"
@@ -654,6 +684,9 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   printf "${DIM}  - ~/.hermes/{config.yaml,.env} (providers.omlx :%s + providers.splash :%s)${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
   printf "${DIM}  - ~/.config/opencode/opencode.json (provider.omlx :%s + provider.splash_loop :%s + agents plan/build)${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
   printf "${DIM}  - Cherry Studio: wstrzyknięcie providerów oMLX (:%s) + Splash (:%s) oraz manifest ~/.omlx/tools/cherry-providers.json${RESET}\n" "$OMLX_PORT" "$SPLASH_PORT"
+  if [[ "$SKIP_GHOSTTY" -eq 0 ]]; then
+    printf "${DIM}  - Ghostty: ~/.config/ghostty/{config,ghostty-tabs.sh} (ssh-env, window-save-state=always, 6 zakładek) + hook OSC 11 i alias gtabs w ~/.zshrc${RESET}\n"
+  fi
 else
   CFG_PYTHON="python3"
   if [[ -x "${HOME}/.hermes/hermes-agent/venv/bin/python3" ]]; then
@@ -1512,6 +1545,67 @@ PYEOF
   else
     configure_cherry_studio
   fi
+
+  # Automatyczna konfiguracja Ghostty (~/.config/ghostty/config + 6-tab launcher gtabs + hook OSC 11 w ~/.zshrc)
+  configure_ghostty() {
+    local ghostty_cfg_dir="${HOME}/.config/ghostty"
+    local src_cfg="${SCRIPT_DIR}/terminals/ghostty.config"
+    local src_tabs="${SCRIPT_DIR}/terminals/ghostty-tabs.sh"
+    local dst_cfg="${ghostty_cfg_dir}/config"
+    local dst_tabs="${ghostty_cfg_dir}/ghostty-tabs.sh"
+    local zshrc="${HOME}/.zshrc"
+
+    mkdir -p "$ghostty_cfg_dir"
+
+    if [[ -f "$src_cfg" ]]; then
+      if [[ -f "$dst_cfg" ]] && ! cmp -s "$src_cfg" "$dst_cfg"; then
+        cp "$dst_cfg" "${dst_cfg}.bak.$(date +%Y%m%d_%H%M%S)"
+      fi
+      cp "$src_cfg" "$dst_cfg"
+      log_ok "Ghostty config zapisany (${dst_cfg})."
+    else
+      log_warn "Brak szablonu ${src_cfg} — pomijam kopiowanie configu Ghostty."
+    fi
+
+    if [[ -f "$src_tabs" ]]; then
+      # Podmień ścieżkę domową na aktualne $HOME (przenośność na świeżym Macu)
+      sed "s|/Users/wojcio|${HOME}|g" "$src_tabs" > "$dst_tabs"
+      chmod +x "$dst_tabs"
+      log_ok "Skrypt 6 zakładek Ghostty zapisany (${dst_tabs})."
+    fi
+
+    # Idempotentny blok w ~/.zshrc: per-tab tła OSC 11 (GHOSTTY_TAB_BG) + alias gtabs
+    touch "$zshrc"
+    if ! grep -q "# >>> terminal-workspace-tabs >>>" "$zshrc"; then
+      cat >> "$zshrc" <<EOF
+
+# >>> terminal-workspace-tabs >>>
+# Per-tab background color for Ghostty (set via GHOSTTY_TAB_BG env var)
+if [[ -n "\${GHOSTTY_TAB_BG:-}" && -t 1 ]]; then
+  printf '\e]11;%s\a' "\$GHOSTTY_TAB_BG"
+fi
+alias gtabs="${dst_tabs}"
+# <<< terminal-workspace-tabs <<<
+EOF
+      log_ok "Dodano hook OSC 11 (GHOSTTY_TAB_BG) oraz alias 'gtabs' do ${zshrc}."
+    else
+      log_ok "Blok terminal-workspace-tabs już obecny w ${zshrc}."
+    fi
+
+    if [[ -x "/Applications/Ghostty.app/Contents/MacOS/ghostty" ]]; then
+      if /Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config >/dev/null 2>&1; then
+        log_ok "Walidacja konfiguracji Ghostty (+validate-config) przeszła pomyślnie."
+      else
+        log_warn "Walidacja Ghostty (+validate-config) zgłosiła ostrzeżenie — sprawdź ${dst_cfg}."
+      fi
+    fi
+  }
+
+  if [[ "$SKIP_GHOSTTY" -eq 1 ]]; then
+    log_warn "Pomijam konfigurację Ghostty (--skip-ghostty)."
+  else
+    configure_ghostty
+  fi
 fi
 
 # ==============================================================================
@@ -1528,12 +1622,14 @@ cat <<EOF
   Hermes Agent:      ~/.hermes/config.yaml           → providers: omlx (:8000) + splash (:8001)
   OpenCode CLI:      ~/.config/opencode/opencode.json → providers: omlx (:8000) + splash_loop (:8001)
   Cherry Studio:     /Applications/Cherry Studio.app  → providers: oMLX (:8000) + Splash (:8001)
+  Ghostty Terminal:  /Applications/Ghostty.app        → ~/.config/ghostty/config (Metal, ssh-env, 6 zakładek: gtabs)
 
   Szybki start:
     1) Uruchom serwer główny:   open -a /Applications/oMLX.app
     2) (Opcjonalnie) Looped T=3: open -a /Applications/Splash.app   lub   ./run-looped-qwen4.sh
     3) GUI do czatu (VLM/PDF):  open -a "/Applications/Cherry Studio.app"
-    4) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m default
-    5) OpenCode (Plan→Build):   opencode
+    4) Terminal Ghostty (6 tab): gtabs  (nadaj Ghostty 'Pełny dostęp do dysku' w Ustawieniach macOS)
+    5) Hermes (oMLX / Splash):  hermes   lub   hermes --provider splash -m default
+    6) OpenCode (Plan→Build):   opencode
 
 EOF
