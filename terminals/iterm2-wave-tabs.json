@@ -1,0 +1,244 @@
+{
+  "Profiles": [
+    {
+      "Name": "Mikrus-root",
+      "Guid": "wave-tab-mikrus-root-0001",
+      "Dynamic Profile Parent Name": "Default",
+      "Custom Directory": "Yes",
+      "Working Directory": "/Users/wojcio",
+      "Use Tab Color": true,
+      "Tab Color": {
+        "Red Component": 1.0,
+        "Green Component": 0.2706,
+        "Blue Component": 0.2275,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Background Color": {
+        "Red Component": 0.1333,
+        "Green Component": 0.0667,
+        "Blue Component": 0.0745,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Foreground Color": {
+        "Red Component": 0.93,
+        "Green Component": 0.94,
+        "Blue Component": 0.95,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Badge Text": "MIKRUS-ROOT",
+      "Badge Color": {
+        "Red Component": 1.0,
+        "Green Component": 0.35,
+        "Blue Component": 0.3,
+        "Alpha Component": 0.22,
+        "Color Space": "sRGB"
+      },
+      "Allow Title Setting": false,
+      "Title Components": 2,
+      "Normal Font": "Menlo-Regular 13"
+    },
+    {
+      "Name": "Mikrua-wojcio",
+      "Guid": "wave-tab-mikrua-wojcio-0002",
+      "Dynamic Profile Parent Name": "Default",
+      "Custom Directory": "Yes",
+      "Working Directory": "/Users/wojcio",
+      "Use Tab Color": true,
+      "Tab Color": {
+        "Red Component": 0.3451,
+        "Green Component": 0.7569,
+        "Blue Component": 0.2588,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Background Color": {
+        "Red Component": 0.0627,
+        "Green Component": 0.1216,
+        "Blue Component": 0.0824,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Foreground Color": {
+        "Red Component": 0.92,
+        "Green Component": 0.95,
+        "Blue Component": 0.93,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Badge Text": "MIKRUA-WOJCIO",
+      "Badge Color": {
+        "Red Component": 0.35,
+        "Green Component": 0.85,
+        "Blue Component": 0.4,
+        "Alpha Component": 0.2,
+        "Color Space": "sRGB"
+      },
+      "Allow Title Setting": false,
+      "Title Components": 2,
+      "Normal Font": "Menlo-Regular 13"
+    },
+    {
+      "Name": "Omlx_local_AI",
+      "Guid": "wave-tab-omlx-local-ai-0003",
+      "Dynamic Profile Parent Name": "Default",
+      "Custom Directory": "Yes",
+      "Working Directory": "/Users/wojcio/Desktop/Devel/omlx_hermes_config",
+      "Use Tab Color": true,
+      "Tab Color": {
+        "Red Component": 0.2588,
+        "Green Component": 0.6157,
+        "Blue Component": 1.0,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Background Color": {
+        "Red Component": 0.0588,
+        "Green Component": 0.1137,
+        "Blue Component": 0.1569,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Foreground Color": {
+        "Red Component": 0.91,
+        "Green Component": 0.95,
+        "Blue Component": 0.98,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Badge Text": "OMLX LOCAL AI",
+      "Badge Color": {
+        "Red Component": 0.3,
+        "Green Component": 0.65,
+        "Blue Component": 1.0,
+        "Alpha Component": 0.2,
+        "Color Space": "sRGB"
+      },
+      "Allow Title Setting": false,
+      "Title Components": 2,
+      "Normal Font": "Menlo-Regular 13"
+    },
+    {
+      "Name": "ComfyUI",
+      "Guid": "wave-tab-comfyui-0004",
+      "Dynamic Profile Parent Name": "Default",
+      "Custom Directory": "Yes",
+      "Working Directory": "/Users/wojcio",
+      "Use Tab Color": true,
+      "Tab Color": {
+        "Red Component": 0.2039,
+        "Green Component": 0.7804,
+        "Blue Component": 0.349,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Background Color": {
+        "Red Component": 0.0667,
+        "Green Component": 0.1294,
+        "Blue Component": 0.098,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Foreground Color": {
+        "Red Component": 0.92,
+        "Green Component": 0.95,
+        "Blue Component": 0.93,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Badge Text": "COMFYUI",
+      "Badge Color": {
+        "Red Component": 0.25,
+        "Green Component": 0.85,
+        "Blue Component": 0.5,
+        "Alpha Component": 0.2,
+        "Color Space": "sRGB"
+      },
+      "Allow Title Setting": false,
+      "Title Components": 2,
+      "Normal Font": "Menlo-Regular 13"
+    },
+    {
+      "Name": "Opencode",
+      "Guid": "wave-tab-opencode-0005",
+      "Dynamic Profile Parent Name": "Default",
+      "Custom Directory": "Yes",
+      "Working Directory": "/Users/wojcio/Desktop/Devel/ocr3_test",
+      "Use Tab Color": true,
+      "Tab Color": {
+        "Red Component": 0.54,
+        "Green Component": 0.62,
+        "Blue Component": 0.75,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Background Color": {
+        "Red Component": 0.0863,
+        "Green Component": 0.0941,
+        "Blue Component": 0.1137,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Foreground Color": {
+        "Red Component": 0.92,
+        "Green Component": 0.94,
+        "Blue Component": 0.97,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Badge Text": "OPENCODE",
+      "Badge Color": {
+        "Red Component": 0.6,
+        "Green Component": 0.7,
+        "Blue Component": 0.85,
+        "Alpha Component": 0.18,
+        "Color Space": "sRGB"
+      },
+      "Allow Title Setting": false,
+      "Title Components": 2,
+      "Normal Font": "Menlo-Regular 13"
+    },
+    {
+      "Name": "Hermes",
+      "Guid": "wave-tab-hermes-0006",
+      "Dynamic Profile Parent Name": "Default",
+      "Custom Directory": "Yes",
+      "Working Directory": "/Users/wojcio",
+      "Use Tab Color": true,
+      "Tab Color": {
+        "Red Component": 0.96,
+        "Green Component": 0.65,
+        "Blue Component": 0.14,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Background Color": {
+        "Red Component": 0.1098,
+        "Green Component": 0.0941,
+        "Blue Component": 0.0706,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Foreground Color": {
+        "Red Component": 0.95,
+        "Green Component": 0.94,
+        "Blue Component": 0.91,
+        "Alpha Component": 1.0,
+        "Color Space": "sRGB"
+      },
+      "Badge Text": "HERMES",
+      "Badge Color": {
+        "Red Component": 0.96,
+        "Green Component": 0.7,
+        "Blue Component": 0.2,
+        "Alpha Component": 0.18,
+        "Color Space": "sRGB"
+      },
+      "Allow Title Setting": false,
+      "Title Components": 2,
+      "Normal Font": "Menlo-Regular 13"
+    }
+  ]
+}
