@@ -654,7 +654,7 @@ secrets:
     server_url: ''
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 0
-_config_version: 60
+_config_version: 61
 session_reset:
   mode: both
   idle_minutes: 360

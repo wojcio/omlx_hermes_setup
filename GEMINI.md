@@ -16,7 +16,7 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
    - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 30 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.9.1-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.9.1-m1.1**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna detekcja oMLX:** Skrypt sam wykrywa, czy oMLX jest zainstalowany lokalnie. Jeśli nie, automatycznie konfiguruje Hermesa na zdalny serwer oMLX pobierając IP z pliku `.env` (domyślnie `100.123.37.101` via Tailscale VPN).
 
@@ -40,6 +40,10 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Upgrade `Splash 1.9.1-m1.1`, `SplashControl v1.39.0` oraz `Hermes Agent v1.1.0` (schemat `v61`, 24 Grudnia 2026):**
+  * **Splash M1 `1.9.1-m1.1`:** Zaktualizowano `/opt/homebrew/bin/splash-m1` z `1.9.1-m1` → **`1.9.1-m1.1`** (fix `#177` spadku decode do 2–3 tok/s na Macach z dużą pamięcią `M2 Ultra 192 GB`, fix inicjalizacji ANE dla `Muse-Glimmer-1.5-30B` `#195`, `+1–4%` szybszy prefill; `SPLASH_M1_KEEP=2` usunął `1.8.2-m1.1`, zostawił `1.9.1-m1.1` + `1.9.1-m1`). Zweryfikowano `READY` w `11s`, `HTTP 200` lokalnie (`127.0.0.1:8001`) + Tailscale (`100.123.37.101:8001`) oraz live smoke na `Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp` Looped `T=3`: **`101.1 tok/s`** (`199` tok. w `1.97s`).
+  * **SplashControl `v1.39.0`:** Zaktualizowano `/Applications/Splash.app` z `v1.36.2` → **`v1.39.0`** (`SHA-256 OK`: 4-bit KV dla Muse Glimmer + expert file cache, auto-restart po niespodziewanym zakończeniu serwera, chipy z adapterem w Metrics, fix adoptowania LoRA, nowa ikona dark/light); zweryfikowano `adopt_listener` `PID 26987`, **`endpoints port=8001 status=up ready=up`** i `SPLASH_GUARD OK`.
+  * **Hermes Agent `v1.1.0` („The Marquee Release”, `064c0c9df2d1`, schemat `v60 → v61`):** Zaktualizowano Hermesa wraz z odbudową TUI/Web UI/Desktop app i płynnym restartem gateway (`PID 60023 → 29249`). Zsynchronizowano `_config_version: 61` we wszystkich 3 plikach `config*.yaml`.
 - **Upgrade `oMLX 0.8.9` (build `4515`), `SplashControl v1.36.2` oraz włączenie `DFlash2` dla `Muse-Glimmer-1.5-30B-oQ6e` (`2.73×` szybciej → `63.6 tok/s`!, 23 Grudnia 2026):**
   * **`oMLX 0.8.9` (build `4515`):** Zaktualizowano `/Applications/oMLX.app` (Prefill Accelerator V2, dedykowane kernele M1–M4 dla `Muse-Glimmer` DFlash `#6913`, szybszy `Qwen4` przy edycji kodu `#6161` + `-7.2 GB` RAM na 256K `#6867`, `NemoChonk` `+4–5%` z `min_p` `#6834`, Additional Aliases `#6796`, Jina v5/v5.1 omni, D3.1). Start w `7s`, `/v1/models` `HTTP 200`.
   * **Live A/B `Muse-Glimmer-1.5-30B-oQ6e` na `oMLX 0.8.9` (bez vs z `kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit`, `29.24 GB` RAM):**
