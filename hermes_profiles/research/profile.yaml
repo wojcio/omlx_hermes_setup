@@ -1,0 +1,9 @@
+ui_meta:
+  hermes-bots:
+    shape: blobatar
+    color: hsl(351 68% 58%)
+    imageKind: photo
+    title: Research
+    created: 1796798661021
+_ui_meta_revisions:
+  hermes-bots: 1

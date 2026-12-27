@@ -1007,6 +1007,29 @@ else:
     shutil.copy2(src_hermes_path, hermes_dir / "config.yaml")
     print("[OK] Hermes skonfigurowany (skopiowano szablon config.variant1-single-model.yaml).")
 
+# Wgranie wersjonowanych plików SOUL.md i profilu research z hermes_profiles/
+hp_dir = repo_dir / "hermes_profiles"
+if hp_dir.is_dir():
+    dev_soul = hp_dir / "developer" / "SOUL.md"
+    if dev_soul.is_file():
+        shutil.copy2(dev_soul, hermes_dir / "SOUL.md")
+        os.chmod(hermes_dir / "SOUL.md", 0o600)
+    res_src = hp_dir / "research"
+    if res_src.is_dir():
+        res_dst = hermes_dir / "profiles" / "research"
+        (res_dst / "scripts").mkdir(parents=True, exist_ok=True)
+        if (res_src / "SOUL.md").is_file():
+            shutil.copy2(res_src / "SOUL.md", res_dst / "SOUL.md")
+            os.chmod(res_dst / "SOUL.md", 0o600)
+        if (res_src / "profile.yaml").is_file() and not (res_dst / "profile.yaml").exists():
+            shutil.copy2(res_src / "profile.yaml", res_dst / "profile.yaml")
+        if (res_src / "scripts" / "audit_devel_security.py").is_file():
+            shutil.copy2(res_src / "scripts" / "audit_devel_security.py", res_dst / "scripts" / "audit_devel_security.py")
+            os.chmod(res_dst / "scripts" / "audit_devel_security.py", 0o755)
+        if not (res_dst / "config.yaml").exists() and (hermes_dir / "config.yaml").is_file():
+            shutil.copy2(hermes_dir / "config.yaml", res_dst / "config.yaml")
+    print("[OK] Profile Hermesa (Developer + research SOUL.md) zsynchronizowane z hermes_profiles/.")
+
 # ------------------------------------------------------------------
 # 5.5 Konfiguracja OpenCode (~/.config/opencode/opencode.json)
 # ------------------------------------------------------------------
