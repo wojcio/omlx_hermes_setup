@@ -1,0 +1,299 @@
+# llama-swap configuration for Splash-M1 (1.9.2-m1) on Apple M2 Ultra (192 GB)
+# - Proxy listens on :8002 (OpenCode & Hermes connect here)
+# - Active splash-m1 server always runs on :8001 so Splash Control GUI adopts it
+#   and displays live tray tok/s, graphs, accepted drafts, and status.
+# - Base memory/cache profile mirrors Splash Control:
+#   --max-memory 128G, --max-cache-disk 64G, --persistent-cache,
+#   --idle-release 15m, --default-reasoning-effort max, --strict-thinking, --offline
+
+healthCheckTimeout: 240
+logLevel: info
+logToStdout: "proxy"
+globalTTL: 900
+unloadTimeout: 15
+sendLoadingState: true
+maxRequestBodyMB: 250
+
+macros:
+  "splash_128g": >
+    /opt/homebrew/bin/splash-m1 serve
+    --port 8001
+    --max-memory 128G
+    --max-cache-disk 64G
+    --persistent-cache
+    --idle-release 15m
+    --served-model-name default
+    --announce-served-name
+    --default-reasoning-effort max
+    --strict-thinking
+    --offline
+  "splash_152g": >
+    /opt/homebrew/bin/splash-m1 serve
+    --port 8001
+    --max-memory 152G
+    --max-cache-disk 64G
+    --persistent-cache
+    --idle-release 15m
+    --served-model-name default
+    --announce-served-name
+    --default-reasoning-effort max
+    --strict-thinking
+    --offline
+  "models_dir": "/Users/wojcio/models"
+  "lora_dir": "/Users/wojcio/lora"
+
+models:
+  # =========================================================================
+  # OPENCODE PROFILES (paired with *-opencode PEFT LoRA adapters)
+  # =========================================================================
+  "qwen4-huihui-opencode":
+    name: "Qwen4 35B-A3B Huihui Abliterated 8-bit · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --model-dir ${models_dir}/mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-opencode
+      --max-context 1M
+
+  "qwen4-huihui-loop-opencode":
+    name: "Qwen4 35B-A3B Huihui 8-bit · Looped T=3 · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --model-dir ${models_dir}/mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --loop-adapter ${lora_dir}/loop-qwen4-t3
+      --lora ${lora_dir}/qwen4-opencode
+      --max-context 1M
+
+  "qwen4-uncensored-opencode":
+    name: "Qwen4 35B-A3B Uncensored 4-bit · OpenCode LoRA (Fast)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --model-dir ${models_dir}/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-opencode
+      --max-context 1M
+
+  "qwen4-uncensored-loop-opencode":
+    name: "Qwen4 35B-A3B Uncensored 4-bit · Looped T=3 · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --model-dir ${models_dir}/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --loop-adapter ${lora_dir}/loop-qwen4-t3
+      --lora ${lora_dir}/qwen4-opencode
+      --max-context 1M
+
+  "qwen4-official-opencode":
+    name: "Qwen4 35B-A3B Official 8-bit · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+      --model-dir ${models_dir}/mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-opencode
+      --max-context 1M
+
+  "qwen4-swift-opencode":
+    name: "Swift Qwen4 35B-A3B 8-bit (-54% think) · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model ukisai/Swift-Qwen4-35B-A3B-MLX-8bit
+      --model-dir ${models_dir}/ukisai/Swift-Qwen4-35B-A3B-MLX-8bit
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-opencode
+      --max-context 1M
+
+  "qwen38-27b-opencode":
+    name: "Qwen3.8 27B Dense Uncensored · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model orcarouter/Qwen3.8-27B-Uncensored-MLX
+      --model-dir ${models_dir}/orcarouter/Qwen3.8-27B-Uncensored-MLX
+      --draft-model ${models_dir}/incoai/Qwen3.8-27B-DFlash2
+      --lora ${lora_dir}/qwen38-27b-opencode
+      --max-context 262144
+
+  "inkling2-mini-opencode":
+    name: "Inkling-2-Mini 4-bit · OpenCode LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Inkling-2-Mini-oQ4e-mtp
+      --model-dir ${models_dir}/mlx-community/Inkling-2-Mini-oQ4e-mtp
+      --draft-model ${models_dir}/incoai/Inkling-2-Mini-DFlash2
+      --lora ${lora_dir}/inkling2-opencode
+      --max-context 262144
+
+  # =========================================================================
+  # HERMES PROFILES (paired with *-hermes PEFT LoRA adapters)
+  # =========================================================================
+  "qwen4-huihui-hermes":
+    name: "Qwen4 35B-A3B Huihui Abliterated 8-bit · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --model-dir ${models_dir}/mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-hermes
+      --max-context 1M
+
+  "qwen4-huihui-loop-hermes":
+    name: "Qwen4 35B-A3B Huihui 8-bit · Looped T=3 · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --model-dir ${models_dir}/mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --loop-adapter ${lora_dir}/loop-qwen4-t3
+      --lora ${lora_dir}/qwen4-hermes
+      --max-context 1M
+
+  "qwen4-uncensored-hermes":
+    name: "Qwen4 35B-A3B Uncensored 4-bit · Hermes LoRA (Fast)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --model-dir ${models_dir}/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-hermes
+      --max-context 1M
+
+  "qwen4-uncensored-loop-hermes":
+    name: "Qwen4 35B-A3B Uncensored 4-bit · Looped T=3 · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --model-dir ${models_dir}/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --loop-adapter ${lora_dir}/loop-qwen4-t3
+      --lora ${lora_dir}/qwen4-hermes
+      --max-context 1M
+
+  "qwen4-official-hermes":
+    name: "Qwen4 35B-A3B Official 8-bit · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+      --model-dir ${models_dir}/mlx-community/Qwen4-35B-A3B-oQ8e-mtp
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-hermes
+      --max-context 1M
+
+  "qwen4-swift-hermes":
+    name: "Swift Qwen4 35B-A3B 8-bit (-54% think) · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model ukisai/Swift-Qwen4-35B-A3B-MLX-8bit
+      --model-dir ${models_dir}/ukisai/Swift-Qwen4-35B-A3B-MLX-8bit
+      --draft-model ${models_dir}/incoai/Qwen4-35B-A3B-DFlash2
+      --lora ${lora_dir}/qwen4-hermes
+      --max-context 1M
+
+  "qwen38-27b-hermes":
+    name: "Qwen3.8 27B Dense Uncensored · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model orcarouter/Qwen3.8-27B-Uncensored-MLX
+      --model-dir ${models_dir}/orcarouter/Qwen3.8-27B-Uncensored-MLX
+      --draft-model ${models_dir}/incoai/Qwen3.8-27B-DFlash2
+      --lora ${lora_dir}/qwen38-27b-hermes
+      --max-context 262144
+
+  "inkling2-mini-hermes":
+    name: "Inkling-2-Mini 4-bit · Hermes LoRA"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/Inkling-2-Mini-oQ4e-mtp
+      --model-dir ${models_dir}/mlx-community/Inkling-2-Mini-oQ4e-mtp
+      --draft-model ${models_dir}/incoai/Inkling-2-Mini-DFlash2
+      --lora ${lora_dir}/inkling2-hermes
+      --max-context 262144
+
+  # =========================================================================
+  # SHARED SPLASH MODELS (no harness-specific LoRA needed)
+  # =========================================================================
+  "muse-glimmer-1.5":
+    name: "Muse-Glimmer 1.5 30B 6-bit · DFlash2 (1M · VLM)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model merge-pt/Muse-Glimmer-1.5-30B-oQ6e
+      --model-dir ${models_dir}/merge-pt/Muse-Glimmer-1.5-30B-oQ6e
+      --draft-model ${models_dir}/kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit
+      --max-context 1M
+
+  "qwen38-flash-next":
+    name: "Qwen3.8 Flash-Next oQ5e (120 GB · 256K · VLM)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_152g}
+      --model GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp
+      --model-dir ${models_dir}/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp
+      --max-context 262144
+
+  "ternary-bonsai-27b":
+    name: "Ternary Bonsai 2.5 27B 2-bit (8.3 GB · Ultra Fast)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit
+      --model-dir ${models_dir}/prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit
+      --max-context 262144

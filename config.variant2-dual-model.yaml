@@ -169,14 +169,87 @@ providers:
         max_tokens: 32768
         supports_vision: true
   splash:
-    name: Splash
+    name: Splash (:8002 · Hermes LoRA)
+    base_url: http://127.0.0.1:8002/v1
+    api_key: local
+    api_mode: chat_completions
+    default_model: qwen4-huihui-hermes
+    models:
+      qwen4-huihui-hermes:
+        name: Qwen4 35B-A3B Huihui 8-bit · Hermes LoRA
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen4-huihui-loop-hermes:
+        name: Qwen4 35B-A3B Huihui 8-bit · Looped T=3 · Hermes LoRA
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen4-uncensored-hermes:
+        name: Qwen4 35B-A3B Uncensored 4-bit · Hermes LoRA (Fast)
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen4-uncensored-loop-hermes:
+        name: Qwen4 35B-A3B Uncensored 4-bit · Looped T=3 · Hermes LoRA
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen4-official-hermes:
+        name: Qwen4 35B-A3B Official 8-bit · Hermes LoRA
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen4-swift-hermes:
+        name: Swift Qwen4 35B-A3B 8-bit (-54% think) · Hermes LoRA
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen38-27b-hermes:
+        name: Qwen3.8 27B Dense Uncensored · Hermes LoRA
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
+        supports_vision: false
+      inkling2-mini-hermes:
+        name: Inkling-2-Mini 4-bit · Hermes LoRA
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
+        supports_vision: true
+      muse-glimmer-1.5:
+        name: Muse-Glimmer 1.5 30B 6-bit · DFlash2
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      qwen38-flash-next:
+        name: Qwen3.8 Flash-Next oQ5e (120 GB)
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
+        supports_vision: true
+      ternary-bonsai-27b:
+        name: Ternary Bonsai 2.5 27B 2-bit (8.3 GB)
+        context_window: 262144
+        context_length: 262144
+        max_tokens: 32768
+        supports_vision: true
+  splash_gui:
+    name: Splash GUI Manual (:8001)
     base_url: http://127.0.0.1:8001/v1
     api_key: local
     api_mode: chat_completions
     default_model: default
     models:
       default:
-        name: Qwen 4 Looped
+        name: Active Splash GUI Model
         context_window: 1048576
         context_length: 1048576
         max_tokens: 32768

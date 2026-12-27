@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.wojcio.llama-swap</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/llama-swap</string>
+        <string>-config</string>
+        <string>/Users/wojcio/.config/llama-swap/config.yaml</string>
+        <string>-listen</string>
+        <string>:8002</string>
+        <string>-watch-config</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/Users/wojcio/.local/bin</string>
+        <key>HOME</key>
+        <string>/Users/wojcio</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/wojcio/Library/Logs/llama-swap/stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/wojcio/Library/Logs/llama-swap/stderr.log</string>
+</dict>
+</plist>
