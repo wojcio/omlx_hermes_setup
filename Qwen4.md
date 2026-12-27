@@ -1,8 +1,8 @@
 # Qwen4 na oMLX — Case Study (Lokalny Kontekst 1M & Workflow Plan → Build 100% Offline)
 
-**Data pomiarów:** 4–5 grudnia 2026  
+**Data pomiarów:** 4–27 grudnia 2026  
 **Platforma:** Mac Studio M2 Ultra (192 GB Unified Memory, sufit Metal `iogpu.wired_limit_mb=186777` / `186 GB`)  
-**Stos:** `oMLX 0.8.5` (build `4100`), `MLX 0.32.5`, `OpenCode v2.4.5`, `Hermes Agent`  
+**Aktualny stos (27.12.2026):** `oMLX 0.8.9` (build `4515`), `Splash M1 1.9.2-m1`, `SplashControl v1.41.0`, `MLX 0.32.5`, `OpenCode v2.6.7`, `Hermes Agent v1.1.0`  
 **Model główny (Executor 1M):** [`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)  
 **Model planujący (Planner 6-bit):** [`Jundot/Qwen3.8-Flash-Next-oQ6e-mtp`](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)
 
@@ -162,4 +162,24 @@ Po aktualizacji do **`oMLX 0.8.6rc1`** (build `4147`, `#6059`) i **`Splash 1.7.7
   - **`orcarouter 43GB` (`41.7 GB` RAM, mixed 5/6/8-bit, text):** najprecyzyjniejszy i najbardziej zwięzły z modeli bez cenzury (`3/3 PASS` w najszybszym czasie łącznym **`140.1s`**, tylko **`11` tur** łącznie, `refactor_tree` w `43.1s` / 4 tury).
   - **`dsif2012 Uncensored-oQ4e-mtp` (`34.0 GB` RAM, 4-bit, VLM):** absolutny rekord prędkości maszyny (**`178.4 tok/s`** szczyt, `105.8` śr., `bugfix_fs` **`19.9s`**) z zachowaną wizją VLM.
   - **`orcarouter 34GB` (`33.1 GB` RAM, mixed 4/5/6/8-bit, text):** `3/3 PASS` (`145.3s`, `89.3` śr. / `135.2 tok/s` szczyt) — **usunięty 8.12.2026** po teście porównawczym (`+33.8 GB` odzyskane na SSD), ponieważ w tym samym budżecie pamięci jest zdominowany przez szybszy VLM `Uncensored-oQ4e-mtp` (`178.4 tok/s`) oraz precyzyjniejszy `orcarouter 43GB` (`140.1s`, `11` tur).
-- Dodatkowo pobrano adapter **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, `mlx/default_t3` pod `Splash 1.7.7-m1.1 --loop-adapter`).
+- Dodatkowo pobrano adapter **`sliderforthewin/Looped-Qwen4-35B-A3B`** (`0.35 GB`, `mlx/default_t3` pod `Splash --loop-adapter`) oraz przełączono drafter DFlash2 całej rodziny Qwen 4 na długokontekstowy **`incoai/Qwen4-35B-A3B-DFlash2`** (`754 MB`).
+
+---
+
+## 8. Pełny Przegląd 4 Modeli w Splashu (`:8001`) oraz 5 Wariantów `Qwen4-35B-A3B` (27 Grudnia 2026)
+
+Na Mac Studio M2 Ultra działają równolegle dwa serwery lokalne: **oMLX (`:8000`, `0.8.9`)** z pełnym zestawem **5 wariantów `Qwen4-35B-A3B`** oraz dedykowany **Splash M1 (`:8001`, `1.9.2-m1` + `SplashControl v1.41.0`)**, w którym zarejestrowane są **4 warianty `Qwen4-35B-A3B`** (`~/Library/Application Support/Splash/models/`) uruchamiane z adapterem pętli **`qwen4-t3`** (`72` efektywne warstwy; dostępny też `qwen4-t2`) i adapterami **LoRA** (`~/lora/qwen4-hermes` aktywny w SplashControl oraz `~/lora/qwen4-opencode`, `r=32`, `alpha=64`):
+
+| Model (`Qwen4-35B-A3B`, okno `1M`, `1` warstwa MTP) | W Splashu `:8001` | Kwantyzacja (`config.json`) | Dysk | RAM (Splash / oMLX) | Wizja (VLM) | Cenzura | Najważniejsze cechy |
+| :--- | :---: | :--- | ---: | :---: | :---: | :---: | :--- |
+| **`dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** *(aktywny w Splashu)* | **Tak** *(domyślny)* | **4-bit `oQ4e`** (`base=4-bit`, `gs=64`, `624× 8-bit`, `128× 4-bit`, `1× 6-bit`) | `32.8 GiB` | `~20 GB` / `34.0 GB` | **Tak** | Uncensored | Najlżejszy i najszybszy wariant z wizją (`178.4 tok/s` szczyt w oMLX; `89.7–150.5 tok/s` w Splash `T=3` z `qwen4-hermes` LoRA). |
+| **`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`** | **Tak** | **Pełny 8-bit `oQ8e`** (`base=8-bit`, `gs=64`, `389` nadpisań 8-bit) | `57.8 GiB` | `~35 GB` / `58.8 GB` | **Tak** | Oficjalny | **Czyste wagi Alibaby** (zero ingerencji abliteracji) — referencyjna jakość logiczna i kodowa (**4/4 PASS**, `156.5 tok/s` z `incoai` DFlash2). |
+| **`mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** | **Tak** | **Pełny 8-bit `oQ8e`** (`base=8-bit`, `gs=64`, **te same `389` nadpisań 8-bit**) | `57.8 GiB` | `~35 GB` / `58.6 GB` | **Tak** | Abliterated (uncensored) | **Technicznie bliźniaczy do oficjalnego `oQ8e`** (ten sam rozmiar, kwantyzacja, MTP i VLM), jedyna różnica to usunięty wektor odmów przez Huihui-AI (**4/4 PASS** w Splash `T=3`, `83–101 tok/s`; `147.2 tok/s` w oMLX). |
+| **`orcarouter/Qwen4-35B-A3B-abliterated-MLX`** *(`43GB`)* | **Tak** | **Mieszany 4/5/6/8-bit** *(NIE pełny Q8: `base=4-bit`, `484× 8-bit`, `122× 6-bit`, `16× 5-bit`)* | `40.1 GiB` | `~26 GB` / `41.7 GB` | **Nie** (`--language-only`) | Abliterated (uncensored) | **O `~18 GiB` lżejszy niż pełne Q8**, **wyłącznie tekstowy** (brak enkodera obrazu/PDF); najbardziej zwięzły w testach (`3/3 PASS` w `140.1s`, tylko `11` tur; `94.4 tok/s` w Splash `T=3`). |
+| **`ukisai/Swift-Qwen4-35B-A3B-MLX-8bit`** | Nie *(tylko oMLX `:8000`)* | **Pełny 8-bit** (`base=8-bit`, `gs=64`, `208` nadpisań 8-bit) | `57.4 GiB` | — / `57.6 GB` | **Tak** | Oficjalny | Post-training pod skrócone rozumowanie (**`-25%` do `-57%` tokenów `<think>`**): **`1.85×` szybszy** w kodowaniu (`7.34s` vs `13.59s`) i **`185.0 tok/s`** na JSON-ie faktury (`1.45s`). |
+
+### Czym w skrócie różnią się większe warianty w Splashu (poza `uncensored`)?
+1. **`Qwen4-35B-A3B-oQ8e-mtp` vs `Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`:** Oba są jedynymi **pełnymi 8-bitowymi** modelami w Splashu i pod względem kwantyzacji, rozmiaru (`57.8 GiB`), MTP i wizji VLM są identyczne — różni je wyłącznie abliteracja wag w Huihui (oficjalny `oQ8e` zachowuje 100% nienaruszonych wag Alibaby, a `Huihui` usuwa odmowy).
+2. **`orcarouter/Qwen4-35B-A3B-abliterated-MLX` (`43GB`):** Nie jest pełnym Q8 — to **mieszana kwantyzacja 4/5/6/8-bit** (`40.1 GiB` na dysku) i **nie posiada modułu wizji (`vision=False`)**, więc służy wyłącznie do tekstu/kodu (`--language-only`).
+3. **Konfiguracja aktywna w `SplashControl v1.41.0` (`:8001`):** `maxContext: 1M`, `maxMemory: 128G`, `maxCacheDisk: 64G`, `kvFormat: int8`, `strictThinking: on`, `reasoningEffort: max`, `loopAdapter: qwen4-t3`, `loraAdapter: ~/lora/qwen4-hermes`, bind wyłącznie `127.0.0.1:8001` + bezpieczny dostęp Tailscale `100.123.37.101:8001` (`tailscale serve`).
+4. **Inne modele z silnikiem Splash pod oMLX (`:8000`):** Niezależnie od `SplashControl`, w `~/.omlx/model_settings.json` działają 3 profile `external_engine: "splash"`: `Inkling-2-Mini-oQ4e-mtp-SPLASH`, `Qwen3.8-27B-Uncensored-MLX-SPLASH` oraz `[HDD] Qwen3.8-27B-FP16_huzar_v1-SPLASH`.
