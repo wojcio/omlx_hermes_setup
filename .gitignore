@@ -3,3 +3,6 @@
 *.log
 .env
 bench_results/
+
+__pycache__/
+*.pyc
