@@ -75,6 +75,10 @@ W katalogu konfiguracyjnym (`~/Desktop/Devel/omlx_hermes_config`) znajduje się 
 
 # Praca zdalna poza domem / z laptopa (automatycznie łączy się z Mac Studio przez Tailscale VPN)
 ./switch-variant.sh 1 --remote
+
+# Synchronizacja modeli oMLX i Splash z profilu default do wszystkich profili agentów (~/.hermes/profiles/*)
+# (przydatne od razu po utworzeniu nowego agenta w Hermesie lub po dodaniu nowych modeli)
+./switch-variant.sh --sync-profiles
 ```
 
 ### Audyt Użycia i Oszczędzanie Miejsca na SSD (`move_from_SSD_to_HDD.sh`)

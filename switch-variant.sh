@@ -32,6 +32,7 @@ OMLX_API_KEY="${OMLX_API_KEY:-}"
 # ==============================================================================
 VARIANT=""
 MODE_OVERRIDE=""
+SYNC_ONLY=0
 
 for arg in "$@"; do
     case "$arg" in
@@ -39,12 +40,16 @@ for arg in "$@"; do
         2) VARIANT="2" ;;
         --remote) MODE_OVERRIDE="remote" ;;
         --local) MODE_OVERRIDE="local" ;;
+        --sync-profiles) SYNC_ONLY=1 ;;
         -h|--help)
-            echo "Uzycie: ./switch-variant.sh [1|2] [--local|--remote]"
+            echo "Uzycie: ./switch-variant.sh [1|2] [--local|--remote] | --sync-profiles"
             echo ""
             echo "Warianty:"
-            echo "  1 - Wariant 1: Dynamiczny kompresor sesji (zero-swap, kompresor = model sesji)"
-            echo "  2 - Wariant 2: Dedykowany kompresor Qwen 27B (przypiety obok modelu glownego)"
+            echo "  1               - Wariant 1: Dynamiczny kompresor sesji (zero-swap, kompresor = model sesji)"
+            echo "  2               - Wariant 2: Dedykowany kompresor Qwen 27B (przypiety obok modelu glownego)"
+            echo "  --sync-profiles - Synchronizuje wylacznie definicje modeli (omlx, splash, splash_gui)"
+            echo "                    z profilu default (~/.hermes/config.yaml) do wszystkich profili agentow"
+            echo "                    w ~/.hermes/profiles/*/config.yaml (bez zmiany wariantu oMLX)"
             echo ""
             echo "Opcje hosta oMLX:"
             echo "  --local   Wymuszenie polaczenia lokalnego (127.0.0.1:8000)"
@@ -54,15 +59,130 @@ for arg in "$@"; do
             ;;
         *)
             echo "❌ Nieznany parametr: $arg"
-            echo "Uzycie: ./switch-variant.sh [1|2] [--local|--remote]"
+            echo "Uzycie: ./switch-variant.sh [1|2] [--local|--remote] | --sync-profiles"
             exit 1
             ;;
     esac
 done
 
+# ==============================================================================
+# 2b. Synchronizacja providerow modeli (omlx, splash, splash_gui) do wszystkich
+#     profili agentow Hermesa (~/.hermes/profiles/*/config.yaml) z profilu default
+# ==============================================================================
+sync_hermes_profiles() {
+    local SRC_DEFAULT="$HERMES_DIR/config.yaml"
+    local PROFILES_ROOT="$HERMES_DIR/profiles"
+
+    if [ ! -f "$SRC_DEFAULT" ]; then
+        echo "⚠️  Brak pliku zrodlowego $SRC_DEFAULT — pomijam synchronizacje profili."
+        return 0
+    fi
+    if [ ! -d "$PROFILES_ROOT" ]; then
+        return 0
+    fi
+
+    local PY_BIN="python3"
+    if ! "$PY_BIN" -c "import yaml" >/dev/null 2>&1; then
+        local HERMES_PY
+        HERMES_PY=$(ls -1 "$HERMES_DIR"/tools/*/bin/python3 2>/dev/null | head -n 1 || true)
+        if [ -n "$HERMES_PY" ] && "$HERMES_PY" -c "import yaml" >/dev/null 2>&1; then
+            PY_BIN="$HERMES_PY"
+        else
+            echo "⚠️  Brak modulu PyYAML (yaml) — pomijam synchronizacje ~/.hermes/profiles/*/config.yaml."
+            return 0
+        fi
+    fi
+
+    "$PY_BIN" - "$SRC_DEFAULT" "$PROFILES_ROOT" <<'PY'
+import copy, json, pathlib, shutil, sys, yaml
+
+src_path = pathlib.Path(sys.argv[1])
+profiles_root = pathlib.Path(sys.argv[2])
+MANAGED_PROVIDERS = ("omlx", "splash", "splash_gui")
+
+src_data = yaml.safe_load(src_path.read_text(encoding="utf-8")) or {}
+src_providers = src_data.get("providers") or {}
+
+synced = 0
+for prof_dir in sorted(profiles_root.iterdir()):
+    if not prof_dir.is_dir():
+        continue
+    cfg_path = prof_dir / "config.yaml"
+    if not cfg_path.exists():
+        continue
+
+    dst_data = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+    dst_providers = dst_data.setdefault("providers", {})
+
+    # Kopia zapasowa przed synchronizacja (pojedynczy plik .bak-pre-sync)
+    shutil.copy2(cfg_path, prof_dir / "config.yaml.bak-pre-sync")
+
+    counts = []
+    for pname in MANAGED_PROVIDERS:
+        if pname not in src_providers:
+            continue
+        new_block = copy.deepcopy(src_providers[pname])
+        old_block = dst_providers.get(pname) or {}
+        old_key = old_block.get("api_key")
+        # Zachowaj indywidualny, nie-placeholderowy api_key z profilu (np. klucz oMLX)
+        if old_key and str(old_key) not in ("local", "") and not str(old_key).startswith("YOUR_"):
+            new_block["api_key"] = old_key
+        dst_providers[pname] = new_block
+        counts.append(f"{pname}={len((new_block.get('models') or {}))}")
+
+    # Dopasuj model.base_url do aktualnego hosta (local vs remote) jesli profil uzywa omlx/splash/splash_gui
+    m_block = dst_data.get("model") or {}
+    active_prov = m_block.get("provider")
+    if active_prov in MANAGED_PROVIDERS and active_prov in dst_providers:
+        target_url = (dst_providers[active_prov] or {}).get("base_url")
+        if target_url:
+            m_block["base_url"] = target_url
+        # Jesli profil mial jeszcze splash + default (stary uklad :8001), przelacz na domyslny model z nowego splasha
+        if active_prov == "splash" and m_block.get("default") == "default":
+            def_m = (dst_providers["splash"] or {}).get("default_model")
+            if def_m:
+                m_block["default"] = def_m
+        dst_data["model"] = m_block
+
+    cfg_path.write_text(
+        yaml.safe_dump(dst_data, sort_keys=False, allow_unicode=True, width=1000),
+        encoding="utf-8",
+    )
+
+    # Wyczysc przestarzaly cache listy modeli dla omlx/splash (:8000/:8001/:8002)
+    cache_path = prof_dir / "provider_models_cache.json"
+    if cache_path.exists():
+        try:
+            cdata = json.loads(cache_path.read_text(encoding="utf-8"))
+            new_cdata = {
+                k: v for k, v in cdata.items()
+                if not any(p in k for p in (":8000/", ":8001/", ":8002/"))
+            }
+            if len(new_cdata) != len(cdata):
+                cache_path.write_text(json.dumps(new_cdata, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    synced += 1
+    print(f"🔄 Zsynchronizowano profil Hermesa '{prof_dir.name}': {', '.join(counts)}")
+
+if synced == 0:
+    print("ℹ️  Brak dodatkowych profili agentow w ~/.hermes/profiles/ do synchronizacji.")
+PY
+}
+
+if [ "$SYNC_ONLY" -eq 1 ]; then
+    echo "============================================================"
+    echo "  Synchronizacja modeli oMLX / Splash do profili Hermesa    "
+    echo "============================================================"
+    sync_hermes_profiles
+    echo "✅ Synchronizacja profili zakonczona!"
+    exit 0
+fi
+
 if [ -z "$VARIANT" ]; then
     echo "❌ Blad: Nie wybrano wariantu (1 lub 2)."
-    echo "Uzycie: ./switch-variant.sh [1|2] [--local|--remote]"
+    echo "Uzycie: ./switch-variant.sh [1|2] [--local|--remote] | --sync-profiles"
     exit 1
 fi
 
@@ -148,6 +268,7 @@ if dst_auth.get("secret_key") and not str(dst_auth["secret_key"]).startswith("YO
 dst_p.write_text(json.dumps(src, indent=2, ensure_ascii=False) + "\n")
 PY
 
+    sync_hermes_profiles
     echo "✅ Wariant $VARIANT zostal aktywowany w trybie LOKALNYM (127.0.0.1:8000)!"
 else
     TARGET_BASE_URL="http://${OMLX_IP}:${OMLX_PORT}/v1"
@@ -171,6 +292,7 @@ else
         fi
     fi
 
+    sync_hermes_profiles
     echo "ℹ️  Pominieto konfiguracje lokalnego ~/.omlx/ (serwer oMLX dziala zdalnie pod ${OMLX_IP})."
     echo "✅ Wariant $VARIANT zostal aktywowany w trybie ZDALNYM dla Hermesa (${TARGET_BASE_URL})!"
 fi
