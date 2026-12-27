@@ -1,0 +1,12 @@
+description: 'Osobisty asystent TTS-friendly: codzienne pytania, poczta/kalendarz,
+  Obsidian, zakupy (pióra wieczne), kulturalny radar Łodzi — szybki 4-bit Qwen 4 na
+  Splash.'
+description_auto: false
+ui_meta:
+  hermes-bots:
+    shape: blobatar
+    color: hsl(38 88% 55%)
+    imageKind: photo
+    title: Assistant
+_ui_meta_revisions:
+  hermes-bots: 1

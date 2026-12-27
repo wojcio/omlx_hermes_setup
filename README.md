@@ -163,7 +163,7 @@ Skrypt `./switch-variant.sh` automatycznie sprawdza, czy oMLX jest zainstalowany
 
 ## 📁 Zawartość repozytorium
 
-- **[`hermes_profiles/`](hermes_profiles/README.md)** – Wersjonowane profile Hermes Agent (`Developer` i badawczo-rozwojowy `research`: `SOUL.md`, `profile.yaml`, `audit_devel_security.py`) wraz ze skryptem przenośnej instalacji [`hermes_profiles/install_profiles.sh`](hermes_profiles/install_profiles.sh) na nowe maszyny.
+- **[`hermes_profiles/`](hermes_profiles/README.md)** – Wersjonowane profile Hermes Agent (**5 profili**: `Developer`, `research`, `ops`, `office`, `assistant`: `SOUL.md`, `profile.yaml`, skrypty i skille) wraz ze skryptem przenośnej instalacji [`hermes_profiles/install_profiles.sh`](hermes_profiles/install_profiles.sh) na nowe maszyny.
 - **[`Qwen4.md`](Qwen4.md)** – Case study **„Qwen4 na oMLX”**: budżet RAM dla lokalnego okna `1M`, wyniki `--stages all` (`4/4 PASS`) oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5` (`16.4s` swap LRU, szczyt **`153.9 tok/s`**).
 - **[`HowTo_JakUzywac.md`](HowTo_JakUzywac.md)** – Praktyczny przewodnik jak uruchamiać Hermesa oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych.
 - **[`konfiguracja-modeli.md`](konfiguracja-modeli.md)** – Kompletna dokumentacja techniczna **30 modeli oMLX + 1 `splash/default` w Hermesie (`32` w oMLX)**, szczegółowe porównanie 4 modeli w Splashu (`:8001`), linki Hugging Face oraz wyniki wieloetapowych benchmarków.

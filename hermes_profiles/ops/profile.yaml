@@ -1,0 +1,11 @@
+description: 'DevOps i SysAdmin: Mikrus VPS, port_registry, Caddy/domeny, systemd/LaunchAgent,
+  VirtualBox K3s/Podman, backupy move_data, oMLX/Splash/llama-swap.'
+description_auto: false
+ui_meta:
+  hermes-bots:
+    shape: blobatar
+    color: hsl(212 72% 54%)
+    imageKind: photo
+    title: Ops
+_ui_meta_revisions:
+  hermes-bots: 1

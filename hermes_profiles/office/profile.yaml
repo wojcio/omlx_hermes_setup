@@ -1,0 +1,11 @@
+description: Dokumenty, OCR, faktury (IKEA/Huzar), PDF/skany, transkrypcje audio,
+  pisma i notatki Obsidian — zero halucynacji liczb i dat.
+description_auto: false
+ui_meta:
+  hermes-bots:
+    shape: blobatar
+    color: hsl(152 60% 44%)
+    imageKind: photo
+    title: Office
+_ui_meta_revisions:
+  hermes-bots: 1
