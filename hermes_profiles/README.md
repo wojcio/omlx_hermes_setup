@@ -2,13 +2,13 @@
 
 Wersjonowane definicje osobowości (`SOUL.md`), metadanych (`profile.yaml`), skryptów pomocniczych oraz dedykowanych skilli dla wszystkich **5 profili agentów Hermes Agent**:
 
-| Profil | Alias CLI | Domyślny model (`splash :8002`) | Rola | Pliki w repo |
-| :--- | :--- | :--- | :--- | :--- |
-| **`Developer`** *(default)* | `hermes` | `qwen4-huihui-hermes` *(8-bit)* | Programowanie, refaktoring, testy, Python/Flask, hybryda SQLite WAL + DuckDB, standard `Devel` | [`developer/SOUL.md`](developer/SOUL.md) |
-| **`research`** | `research` | `qwen4-huihui-hermes` *(8-bit)* | R&D, analiza technologii i modeli MLX/HF (bramka `model_type` + `_LORA_CONFLICTS`), radar stacku, audyt bezpieczeństwa `Devel` (tryb `READ-ONLY`) | [`research/SOUL.md`](research/SOUL.md), [`research/profile.yaml`](research/profile.yaml), [`research/scripts/audit_devel_security.py`](research/scripts/audit_devel_security.py) |
-| **`ops`** | `ops` | `qwen4-huihui-hermes` *(8-bit, zero swapu)* | DevOps / SysAdmin: Mikrus VPS, `port_registry`, Caddy/domeny, `systemd`/`LaunchAgent`, VirtualBox K3s/Podman, backupy `move_data.sh`, `oMLX`/`Splash`/`llama-swap` | [`ops/SOUL.md`](ops/SOUL.md), [`ops/profile.yaml`](ops/profile.yaml) |
-| **`office`** | `office` | `qwen4-swift-hermes` *(8-bit, `-54%` `<think>`)* | Dokumenty, faktury (IKEA/Huzar), OCR PDF/skanów, transkrypcje audio, pisma i Obsidian — zero halucynacji liczb/dat, kontrola `netto + VAT = brutto` | [`office/SOUL.md`](office/SOUL.md), [`office/profile.yaml`](office/profile.yaml) |
-| **`assistant`** | `assistant` | `qwen4-uncensored-hermes` *(4-bit Fast)* | Osobisty asystent **TTS-friendly**: codzienne pytania, poczta/kalendarz, Obsidian, ceny/zakupy (pióra wieczne Vinted/OLX), kulturalny radar Łodzi | [`assistant/SOUL.md`](assistant/SOUL.md), [`assistant/profile.yaml`](assistant/profile.yaml), [`assistant/skills/research/lodz-kulturalny-radar/`](assistant/skills/research/lodz-kulturalny-radar/) |
+| Profil | Alias CLI | Domyślny model | Reasoning / Narzędzia | Rola | Pliki w repo |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`Developer`** *(default)* | `hermes` | `splash/qwen4-huihui-hermes` *(8-bit, zero-swap)* | `medium` · pełny dostęp | Programowanie, refaktoring, testy, Python/Flask, hybryda SQLite WAL + DuckDB, standard `Devel` | [`developer/SOUL.md`](developer/SOUL.md) |
+| **`research`** | `research` | `splash/qwen4-huihui-hermes` *(8-bit, zero-swap)* | `medium` · bez `computer_use`, `image_gen`, `code_execution` · przycięte skille kreatywne | R&D, analiza technologii i modeli MLX/HF, radar stacku, audyt bezpieczeństwa `Devel` (tryb `READ-ONLY`) | [`research/SOUL.md`](research/SOUL.md), [`research/profile.yaml`](research/profile.yaml), [`research/scripts/audit_devel_security.py`](research/scripts/audit_devel_security.py) |
+| **`ops`** | `ops` | `splash/qwen4-huihui-hermes` *(8-bit, zero-swap)* | `medium` · bez `computer_use`, `image_gen` · przycięte skille kreatywne | DevOps / SysAdmin: Mikrus VPS, `port_registry`, Caddy/domeny, `systemd`/`LaunchAgent`, VirtualBox K3s/Podman, backupy `move_data.sh`, `oMLX`/`Splash`/`llama-swap` | [`ops/SOUL.md`](ops/SOUL.md), [`ops/profile.yaml`](ops/profile.yaml) |
+| **`office`** | `office` | `omlx/Muse-Glimmer-1.5-30B-oQ6e` *(6-bit Tree DFlash `:8000`, równolegle obok Splasha)* | `medium` · bez `computer_use`, `image_gen` · przycięte skille kreatywne | Dokumenty, faktury (IKEA/Huzar), OCR PDF/skanów, transkrypcje audio, pisma i Obsidian — zero halucynacji liczb/dat, kontrola `netto + VAT = brutto` | [`office/SOUL.md`](office/SOUL.md), [`office/profile.yaml`](office/profile.yaml) |
+| **`assistant`** | `assistant` | `splash/qwen4-huihui-hermes` *(8-bit, zero-swap)* | `low` *(szybki TTS)* · bez `computer_use`, `code_execution` | Osobisty asystent **TTS-friendly**: codzienne pytania, poczta/kalendarz, Obsidian, ceny/zakupy (pióra wieczne Vinted/OLX), kulturalny radar Łodzi | [`assistant/SOUL.md`](assistant/SOUL.md), [`assistant/profile.yaml`](assistant/profile.yaml), [`assistant/skills/research/lodz-kulturalny-radar/`](assistant/skills/research/lodz-kulturalny-radar/) |
 
 ## Instalacja na nowej lub istniejącej maszynie
 

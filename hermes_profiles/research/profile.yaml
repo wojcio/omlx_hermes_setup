@@ -1,3 +1,6 @@
+description: 'Agent badawczo-rozwojowy (R&D, tryb READ-ONLY): analiza technologii
+  i modeli MLX/HF, radar oMLX/Splash/Hermes/OpenCode, audyt bezpieczeństwa Devel.'
+description_auto: false
 ui_meta:
   hermes-bots:
     shape: blobatar
