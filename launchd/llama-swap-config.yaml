@@ -276,6 +276,30 @@ models:
       --draft-model ${models_dir}/kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit
       --max-context 1M
 
+  "nemochonk-nano-95b":
+    name: "Mistral 5 Nano · NemoChonk-Nano 95B-A7B oQ4e · DFlash2 (1M · VLM)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
+      --model-dir ${models_dir}/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
+      --draft-model ${models_dir}/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
+      --max-context 1M
+
+  "nemochonk-nano-95b-uncensored":
+    name: "Mistral 5 Nano · NemoChonk-Nano 95B-A7B Uncensored MXFP4+BF16 · DFlash2 (1M · VLM)"
+    proxy: http://127.0.0.1:8001
+    checkEndpoint: /health
+    useModelName: "default"
+    cmd: |
+      ${splash_128g}
+      --model pastashrimps/NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP
+      --model-dir ${models_dir}/pastashrimps/NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP
+      --draft-model ${models_dir}/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
+      --max-context 1M
+
   "qwen38-flash-next":
     name: "Qwen3.8 Flash-Next oQ5e (120 GB · 256K · VLM)"
     proxy: http://127.0.0.1:8001

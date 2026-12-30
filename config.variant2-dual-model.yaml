@@ -229,6 +229,18 @@ providers:
         context_length: 1048576
         max_tokens: 32768
         supports_vision: true
+      nemochonk-nano-95b:
+        name: Mistral 5 Nano · NemoChonk-Nano 95B-A7B oQ4e · DFlash2
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
+      nemochonk-nano-95b-uncensored:
+        name: Mistral 5 Nano · NemoChonk-Nano 95B-A7B Uncensored MXFP4+BF16 · DFlash2
+        context_window: 1048576
+        context_length: 1048576
+        max_tokens: 32768
+        supports_vision: true
       qwen38-flash-next:
         name: Qwen3.8 Flash-Next oQ5e (120 GB)
         context_window: 262144
