@@ -27,6 +27,19 @@ macros:
     --default-reasoning-effort max
     --strict-thinking
     --offline
+  "splash_128g_med": >
+    /opt/homebrew/bin/splash-m1 serve
+    --port 8001
+    --max-memory 128G
+    --max-cache-disk 64G
+    --persistent-cache
+    --idle-release 15m
+    --served-model-name default
+    --announce-served-name
+    --default-reasoning-effort medium
+    --thinking-token-budget 4096
+    --strict-thinking
+    --offline
   "splash_152g": >
     /opt/homebrew/bin/splash-m1 serve
     --port 8001
@@ -282,7 +295,7 @@ models:
     checkEndpoint: /health
     useModelName: "default"
     cmd: |
-      ${splash_128g}
+      ${splash_128g_med}
       --model mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
       --model-dir ${models_dir}/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
       --draft-model ${models_dir}/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
@@ -294,7 +307,7 @@ models:
     checkEndpoint: /health
     useModelName: "default"
     cmd: |
-      ${splash_128g}
+      ${splash_128g_med}
       --model pastashrimps/NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP
       --model-dir ${models_dir}/pastashrimps/NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP
       --draft-model ${models_dir}/tlwu/NemoChonk-Nano-95B-A7B-DFlash2

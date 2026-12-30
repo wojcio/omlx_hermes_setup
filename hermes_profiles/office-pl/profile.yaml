@@ -1,0 +1,12 @@
+description: 'Polski agent biurowy i dokumentowy na NemoChonk-Nano-95B (Splash, medium
+  reasoning): faktury VAT, kontrola rachunkowa, JSON/tabele, VLM i zwięzła polska
+  korespondencja.'
+description_auto: false
+ui_meta:
+  hermes-bots:
+    shape: blobatar
+    color: hsl(34 85% 50%)
+    imageKind: photo
+    title: Office.pl
+_ui_meta_revisions:
+  hermes-bots: 1

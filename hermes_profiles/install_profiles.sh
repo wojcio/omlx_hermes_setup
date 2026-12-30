@@ -5,10 +5,11 @@
 #   - research             -> splash / qwen4-huihui-hermes (8-bit, R&D READ-ONLY)
 #   - ops                  -> splash / qwen4-huihui-hermes (8-bit, DevOps/SysAdmin)
 #   - office               -> omlx   / Muse-Glimmer-1.5-30B-oQ6e (6-bit Tree DFlash, równolegle obok Splasha)
+#   - office-pl (Office.pl)-> splash / nemochonk-nano-95b (95B-A7B oQ4e + DFlash2, medium + 4096 think budget, PL/VLM)
 #   - assistant            -> splash / qwen4-huihui-hermes (8-bit, zero-swap, reasoning: low, TTS-friendly)
 #
 # Użycie:
-#   ./hermes_profiles/install_profiles.sh [--dry-run] [--skip-sync] [--only developer|research|ops|office|assistant]
+#   ./hermes_profiles/install_profiles.sh [--dry-run] [--skip-sync] [--only developer|research|ops|office|office-pl|assistant]
 # =============================================================================
 
 set -euo pipefail
@@ -28,7 +29,7 @@ Użycie: ./hermes_profiles/install_profiles.sh [opcje]
 Opcje:
   --dry-run                                        Pokaż planowane operacje bez modyfikacji plików
   --skip-sync                                      Nie uruchamiaj ./switch-variant.sh --sync-profiles na końcu
-  --only developer|research|ops|office|assistant   Zainstaluj tylko wybrany profil
+  --only developer|research|ops|office|office-pl|assistant   Zainstaluj tylko wybrany profil
   -h, --help                                       Pokaż tę pomoc
 EOF
 }
@@ -44,8 +45,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$ONLY" in
-  ""|developer|research|ops|office|assistant) ;;
-  *) echo "❌ Nieprawidłowa wartość --only: '$ONLY' (dozwolone: developer, research, ops, office, assistant)." >&2; exit 1 ;;
+  ""|developer|research|ops|office|office-pl|assistant) ;;
+  *) echo "❌ Nieprawidłowa wartość --only: '$ONLY' (dozwolone: developer, research, ops, office, office-pl, assistant)." >&2; exit 1 ;;
 esac
 
 install_file() {
@@ -180,7 +181,7 @@ if [[ -z "$ONLY" || "$ONLY" == "developer" ]]; then
   fi
 fi
 
-# 2) Pozostałe 4 profile wyspecjalizowane
+# 2) Pozostałe 5 profili wyspecjalizowanych
 if [[ -z "$ONLY" || "$ONLY" == "research" ]]; then
   install_named_profile "research" "splash" "qwen4-huihui-hermes" "medium" "computer_use,image_gen,code_execution" "1" \
     "Agent badawczo-rozwojowy (R&D, tryb READ-ONLY): analiza technologii i modeli MLX/HF, radar oMLX/Splash/Hermes/OpenCode, audyt bezpieczeństwa Devel."
@@ -194,6 +195,11 @@ fi
 if [[ -z "$ONLY" || "$ONLY" == "office" ]]; then
   install_named_profile "office" "omlx" "Muse-Glimmer-1.5-30B-oQ6e" "medium" "computer_use,image_gen" "1" \
     "Dokumenty, OCR, faktury (IKEA/Huzar), PDF/skany, transkrypcje audio, pisma i notatki Obsidian — równoległy oMLX Muse-Glimmer-1.5-30B (zero halucynacji liczb i dat)."
+fi
+
+if [[ -z "$ONLY" || "$ONLY" == "office-pl" ]]; then
+  install_named_profile "office-pl" "splash" "nemochonk-nano-95b" "medium" "computer_use,image_gen" "1" \
+    "Polski agent biurowy i dokumentowy na NemoChonk-Nano-95B (Splash, medium reasoning): faktury VAT, kontrola rachunkowa, JSON/tabele, VLM i zwięzła polska korespondencja."
 fi
 
 if [[ -z "$ONLY" || "$ONLY" == "assistant" ]]; then
