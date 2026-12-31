@@ -1,25 +1,25 @@
 # Konfiguracja Modeli: Hermes Agent, oMLX & Splash
 
-Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla **32 aktywnych modeli w oMLX (`0.8.9`, build `4515`)** — odpowiadających **30 modelom `omlx` + 1 uniwersalnemu `splash/default` w Hermes Agent (`v1.1.0`, schemat `v61`)** i **32 + 1 w OpenCode (`v2.6.7`)** — oraz **4 modeli zarejestrowanych w Splash (`1.9.2-m1` / `SplashControl v1.41.0`, port `:8001`)** na Mac Studio M2 Ultra (192 GB Unified Memory, sufit `186 GB`).
+Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla **32 aktywnych modeli w oMLX (`0.8.10.dev2`, build `4731`, `cache.cache_compression: true`)** — odpowiadających **30 modelom `omlx` + 13 profilom `splash` (`llama-swap :8002`) + 1 `splash_gui` (`:8001`) w Hermes Agent (`v1.1.2`, schemat `v61`, 6 profili agentów)** i **32 + 13 + 1 w OpenCode (`v2.6.7`)** — oraz **21 profili w `llama-swap v287` (`*:8002` → `Splash M1 1.9.3-m1 :8001`, `SplashControl v1.42.0`)** na Mac Studio M2 Ultra (192 GB Unified Memory, sufit `186 GB`).
 
 ---
 
 ## 1. Zestawienie Zbiorcze 32 Aktywnych Modeli w oMLX (`:8000`)
 
-> **Wspólne parametry dla wszystkich modeli:** `min_p: 0.01` oraz `presence_penalty: 0.00` (ochrona struktur JSON/XML przed ucieczką tokenów). Modele oznaczone `[HDD]` (8 archiwów) są podlinkowane z zewnętrznego dysku `/Volumes/Seagate_Expansion_Drive/LLM`.
+> **Wspólne parametry dla wszystkich modeli:** `min_p: 0.01`, `presence_penalty: 0.00` (ochrona struktur JSON/XML przed ucieczką tokenów) oraz `cache.cache_compression: true` (Lossless Cache Compression `-23%` do `-61%` zapisów SSD). Modele oznaczone `[HDD]` (8 archiwów) są podlinkowane z zewnętrznego dysku `/Volumes/Seagate_Expansion_Drive/LLM`.
 
-| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.9 & Przeznaczenie |
+| # | Model (Hugging Face) & Architektura | Okno / Wyjście<br>*(Sliding)* | Sampling<br>*(Temp / TopP / TopK / Rep)* | Akceleracja oMLX 0.8.10.dev2 & Przeznaczenie |
 | :-: | :--- | :---: | :---: | :--- |
 | 1 | [**Qwen4-35B-A3B-oQ8e-mtp**](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)<br>*(🏆 Qwen 4 MoE VL · 35B/A3B · pełny 8-bit · 1M · DFlash2)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | Oficjalne czyste wagi Alibaby (`57.8 GiB` dysk, `57.9–58.8 GB` RAM z 23 GB N-gram PLE), 40 warstw (10 KVCache = ~10–12 GiB @1M z 8-bit KV), `activation_fp16_enabled`, **`incoai/Qwen4-35B-A3B-DFlash2`** (**4/4 PASS** w `401.4s`, szczyt **`156.5 tok/s`**); zarejestrowany też w Splash `:8001` |
 | 2 | [**Swift-Qwen4-35B-A3B-MLX-8bit**](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-MLX-8bit)<br>*(⚡ UkisAI Swift Qwen 4 · pełny 8-bit · 1M · `-54%` think · VLM)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | Post-training redukujący overthinking (`57.4 GiB` dysk, **`57.6 GB` RAM**), `activation_fp16_enabled`, **`incoai/Qwen4-35B-A3B-DFlash2`**: **`1.85×` szybszy** w kodowaniu (`7.34s` vs `13.59s`, `-56.6%` `<think>`) i **`185.0 tok/s`** na JSON-ie faktury (tylko oMLX `:8000`) |
 | 3 | [**Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp**](https://huggingface.co/mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp)<br>*(🔓 Huihui Abliterated VLM · pełny 8-bit · 1M · DFlash2)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | Technicznie identyczny z oficjalnym `oQ8e` (`57.8 GiB` dysk, **`58.6 GB` RAM**, te same 389 nadpisań 8-bit, VLM + MTP), jedyna różnica to abliteracja wag przez Huihui-AI (`incoai` DFlash2, TTFT **`0.23s`**, **`147.2 tok/s`**); w Splash `T=3` **4/4 PASS** (`83–101 tok/s`) |
 | 4 | [**Qwen4-35B-A3B-Uncensored-oQ4e-mtp**](https://huggingface.co/dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp)<br>*(🔓 Qwen 4 MoE VL · Uncensored · 4-bit · 1M · DFlash2)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | Odcenzurowany Qwen 4 VLM w 4-bit `oQ4e` (`32.8 GiB` dysk, **`34.0 GB` RAM** w oMLX / ~`20 GB` w Splashu), `activation_fp16_enabled`, `incoai` DFlash2: **3/3 PASS** (`141.2s`, `bugfix_fs` **`19.9s`**!), śr. **`105.8`** / rekord **`178.4 tok/s`**; domyślny model startowy SplashControl `:8001` |
 | 5 | [**Qwen4-35B-A3B-abliterated-MLX-43GB**](https://huggingface.co/orcarouter/Qwen4-35B-A3B-abliterated-MLX)<br>*(🔓 OrcaRouter Abliterated · mieszany 4/5/6/8-bit · 1M · text-only)* | **1M** / **32k**<br>*(10/40 KV)* | `0.7` / `0.95` / `20` / `1.05` | Mieszana kwantyzacja (`base=4-bit`, `484× 8-bit`, `122× 6-bit`, `16× 5-bit`, **`40.1 GiB`** dysk / `41.7 GB` RAM), **bez wizji (`vision=False`)**, `incoai` DFlash2: **3/3 PASS** w **`140.1s`** (najmniej tur: `11`, `81.9–105.6 tok/s`); w Splashu z `--language-only` (`94.4 tok/s`) |
-| 6 | [**NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp**](https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp)<br>*(🔥 Mistral 5 Nano · 95B/A7B · MXFP4 · 1M · MTP · VLM)* | **1M** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wspólny model Mistral + NVIDIA (`mistral_large5`, **`54.6 GB` RAM**, VLM, język PL, Lightning MTP `74.6% / 2.91 tok/cykl`), szybkie kernele M1–M4 w `oMLX 0.8.8/0.8.9` (`#6729/#6834`): **`84.0–96.1 tok/s`**, TTFT `0.02–0.33s` |
-| 7 | [**NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP**](https://huggingface.co/pastashrimps/NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP)<br>*(🔓 Mistral 5 Nano · Uncensored · MXFP4+BF16 · 1M · VLM)* | **1M** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Bezstratne BF16 dla dense/attention/`lm_head`/Vision/MTP + MXFP4 dla ekspertów (**`63.4 GB` RAM**), Lightning MTP (`83.9–92.5%` / `2.96–3.17 tok/cykl`), **`30.1–30.6 tok/s`**, cold load `10.6s` |
-| 8 | [**Muse-Glimmer-1.5-30B-oQ6e**](https://huggingface.co/merge-pt/Muse-Glimmer-1.5-30B-oQ6e)<br>*(✨ Meta Dense 30B · 6-bit iMatrix · 1M · DFlash2 · VLM)* | **1M** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Gęsty 30B VLM (`muse_glimmer`, **`29.24 GB` RAM** z `kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit`), dedykowane kernele DFlash M1–M4 w `oMLX 0.8.9` (`#6913`): **`60.0–63.6 tok/s`** (`2.55–2.73×` szybciej, `5.23–5.41 tok/cykl`, TTFT `0.23–0.47s`) |
-| 9 | [**Qwen3.8-Flash-Next-oQ5e-mtp**](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp)<br>*(⭐ Domyślny Hermes · Qwen 4 Exp VL · 5-bit)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Format `oQ5e` iMatrix (typ `vlm`, ~`119.9 GB` RAM), `activation_fp16_enabled`, `attn_fused`, 100 ścieżek Affine `hc_fused`, Lightning MTP (**`67.5–97 tok/s`**) |
-| 10 | [**Qwen3.8-Flash-Next-oQ6e-mtp**](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)<br>*(🧠 Agent `plan` OpenCode · Qwen 4 Exp VL · 6-bit)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wyższa 6-bitowa precyzja `oQ6e` iMatrix (`vlm`, ~`141.1 GB` RAM), `activation_fp16_enabled`, Lightning MTP (**`60.3–100.3 tok/s`**, TTFT `0.58s`) |
+| 6 | [**NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp**](https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp)<br>*(🇵🇱 Mistral 5 Nano · 95B/A7B · MXFP4 · 1M · DFlash2/MTP · VLM)* | **1M** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wspólny model Mistral + NVIDIA (`mistral_large5`, **`54.6 GB` RAM**, VLM, wzorowy PL): `84.0–96.1 tok/s` w oMLX; w `Splash 1.9.3-m1` + `tlwu/DFlash2` (`splash_128g_med`, `medium` + `4096` budget): **`95.3 tok/s` śr.** (`81–137 tok/s`, **4/5 PASS**, profil Hermesa **`office-pl`**) |
+| 7 | [**NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP**](https://huggingface.co/pastashrimps/NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP)<br>*(🔓 Mistral 5 Nano · Uncensored · MXFP4+BF16 · 1M · VLM)* | **1M** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Bezstratne BF16 dla dense/attention/`lm_head`/Vision/MTP + MXFP4 dla ekspertów (**`63.4 GB` RAM**): po fixie `#7224` w `oMLX 0.8.10.dev2` przyspieszył o **`+63–83%`** do **`49.0–56.0 tok/s`** (100% JSON), a w `Splash 1.9.3-m1` + `tlwu/DFlash2` osiąga **`74.4 tok/s`** |
+| 8 | [**Muse-Glimmer-1.5-30B-oQ6e**](https://huggingface.co/merge-pt/Muse-Glimmer-1.5-30B-oQ6e)<br>*(✨ Meta Dense 30B · 6-bit iMatrix · 1M · Tree DFlash · VLM)* | **1M** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Gęsty 30B VLM (`muse_glimmer`, **`27–29 GB` RAM** z `kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit`), Tree DFlash `d15` w `oMLX 0.8.10.dev2`: **`64.1–86.6 tok/s`** (`7.32 tok/cykl`, 100% JSON, `-61%` SSD cache z `cache_compression: true`), równoległy silnik profilu Hermesa **`office`** |
+| 9 | [**Qwen3.8-Flash-Next-oQ5e-mtp**](https://huggingface.co/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp)<br>*(⭐ Domyślny fallback oMLX · Qwen 4 Exp VL · 5-bit · DFlash2)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Format `oQ5e` iMatrix (`vlm`, **`119.1 GB` RAM**), `activation_fp16_enabled`, **`incoai/Qwen3.8-Flash-Next-DFlash2`** (`dflash_enabled: true`, `mtp_enabled: false`): **`60.6–72.6 tok/s`** (`2.59–2.71 tok/cykl`, `3/5 PASS`) |
+| 10 | [**Qwen3.8-Flash-Next-oQ6e-mtp**](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)<br>*(🧠 Agent `plan` OpenCode · Qwen 4 Exp VL · 6-bit · DFlash2)* | **256k** / **32k**<br>*(Dense)* | `0.7` / `0.95` / `20` / `1.05` | Wyższa 6-bitowa precyzja `oQ6e` iMatrix (`vlm`, **`140.0 GB` RAM**), `activation_fp16_enabled`, **`incoai/Qwen3.8-Flash-Next-DFlash2`**: **`67.2–88.1 tok/s`** (`3.84 tok/cykl`, `3/5 PASS` — o `+10–22.5%` szybszy od `oQ5e`!) |
 | 11 | [**GLM-5.3-Flash-oQ4e-mtp**](https://huggingface.co/Jundot/GLM-5.3-Flash-oQ4e-mtp)<br>*(🏛️ Kolos 320B MoE VL · 4-bit · DFlash2)* | **256k** / **32k**<br>*(1M native)* | `0.7` / `0.95` / `20` / `1.05` | 320B MoE (18B akt./tok, **`174.7 GB` RAM** na SSD bez offloadu, chroniony przez Heavy-Model RAM Guard `>= 155 GiB`), VLM, **`incoai/GLM-5.3-Flash-DFlash2`** (`86.6–92.9%` / `3.57–4.29 tok/cykl`), **`33.1–40.8 tok/s`**, TTFT `0.16–0.22s` |
 | 12 | [**Inkling-2-Mini-oQ4e-mtp**](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp)<br>*(⚡ Inkling 2 Loop MoE VL · natywny DFlash2)* | **256k** / **32k**<br>*(SW: 1024)* | `1.0` / `0.95` / `-` / `1.05` | Lekki VLM MoE (128 eksp. top-8, pętla `3×`, **`16.3 GB` RAM**), natywny `DFlash2` (`#5808`, `81.1%` / do `5.43 tok/cykl`), **3/3 PASS**, **`64.5 tok/s` śr.** |
 | 13 | [**Inkling-2-Mini-oQ4e-mtp-SPLASH**](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp)<br>*(⚡ Inkling 2 Loop MoE VL · `external_engine: splash`)* | **256k** / **32k**<br>*(SW: 1024)* | `1.0` / `0.95` / `-` / `1.05` | Backend **Splash M1** w oMLX + `incoai/Inkling-2-Mini-DFlash2` (**`23.1 GB` RAM**), **3/3 PASS**, śr. **`97.9 tok/s`** (`104.0` w `refactor_tree`, **`100.0 tok/s`** @70.8k) |
@@ -45,18 +45,32 @@ Dokumentacja parametrów kontekstu, okien uwagi oraz parametrów samplingu dla *
 
 ---
 
-## 1.1. Modele Zarejestrowane w Splashu (`:8001`, `Splash 1.9.2-m1` / `SplashControl v1.41.0`)
+## 1.1. Dynamiczny Routing `llama-swap v287` (`*:8002`) → `Splash M1 1.9.3-m1` (`:8001`) + `SplashControl v1.42.0`
 
-Niezależnie od oMLX (`:8000`), na porcie **`:8001`** (bind `127.0.0.1:8001` + bezpieczny tunel Tailscale `100.123.37.101:8001`) działa serwer **Splash M1 `1.9.2-m1`** zarządzany przez **`SplashControl v1.41.0`** (`maxContext: 1M`, `maxMemory: 128G`, `maxCacheDisk: 64G`, `kvFormat: int8`, `strictThinking: on`, `reasoningEffort: max`, `loopAdapter: qwen4-t3`, `loraAdapter: ~/lora/qwen4-hermes`). Klienci (Hermes `providers.splash`, OpenCode `splash_loop`, Cherry Studio) korzystają z jednego aliasu **`default`**, który zawsze trafia w aktualnie załadowany model z poniższej czwórki (`~/Library/Application Support/Splash/models/`):
+Niezależnie od oMLX (`:8000`), na porcie **`*:8002`** (dostępnym lokalnie `127.0.0.1:8002` oraz zdalnie via Tailscale `100.123.37.101:8002`) działa proxy **`llama-swap v287`** (`launchd/com.wojcio.llama-swap.plist`, konfiguracja [`launchd/llama-swap-config.yaml`](launchd/llama-swap-config.yaml) z `-watch-config`, `globalTTL: 900s`). Na żądanie uruchamia ono 1 aktywny proces **`splash-m1 1.9.3-m1`** na stałym porcie **`127.0.0.1:8001`**, dzięki czemu GUI **`SplashControl v1.42.0`** (`autoRecover: false`) automatycznie go adoptuje i wyświetla statystyki live.
 
-| Model w Splashu (`:8001`) | Kwantyzacja (`config.json`) | Dysk | RAM (Splash) | Wizja (VLM) | Cenzura | Różnice względem pozostałych |
-| :--- | :--- | ---: | ---: | :---: | :---: | :--- |
-| **`dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** *(aktywny)* | **4-bit `oQ4e`** (`base=4-bit`, `gs=64` + `624× 8-bit`) | `32.8 GiB` | ~`20 GB` | **Tak** | Uncensored | Najlżejszy i najszybszy wariant z wizją; domyślny startowy w `SplashControl` (`qwen4-t3` + LoRA `qwen4-hermes`). |
-| **`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`** | **Pełny 8-bit `oQ8e`** (`base=8-bit`, `gs=64`, `389` nadpisań 8-bit) | `57.8 GiB` | ~`35 GB` | **Tak** | Oficjalny | **Czyste wagi Alibaby** (zero abliteracji) — referencyjna jakość do trudnej logiki i kodowania. |
-| **`mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** | **Pełny 8-bit `oQ8e`** *(identyczna kwantyzacja: `389` nadpisań 8-bit)* | `57.8 GiB` | ~`35 GB` | **Tak** | Abliterated | **Bliźniaczy technicznie do oficjalnego `oQ8e`** (ten sam rozmiar, MTP, VLM) — jedyna różnica to usunięcie odmów (abliteracja Huihui-AI). |
-| **`orcarouter/Qwen4-35B-A3B-abliterated-MLX`** *(`43GB`)* | **Mieszany 4/5/6/8-bit** *(NIE pełny Q8: `484× 8-bit`, `122× 6-bit`, `16× 5-bit`)* | `40.1 GiB` | ~`26 GB` | **Nie** (`--language-only`) | Abliterated | **O ~18 GiB lżejszy od pełnych Q8** i **bez enkodera wizji** (wyłącznie tekst/kod); najbardziej zwięzły w testach. |
+**3 makra bazowe w `llama-swap-config.yaml`:**
+- `splash_128g`: `--max-memory 128G --max-cache-disk 64G --persistent-cache --idle-release 15m --default-reasoning-effort max --strict-thinking --offline`
+- `splash_128g_med`: jw., ale **`--default-reasoning-effort medium --thinking-token-budget 4096`** — dedykowane dla obu `nemochonk-nano-95b*` (eliminuje pętle `<think>`).
+- `splash_152g`: `--max-memory 152G` dla ciężkiego `qwen38-flash-next` (`120 GB`).
 
-> **Uwaga:** Piąty wariant Qwen 4 — **`ukisai/Swift-Qwen4-35B-A3B-MLX-8bit`** (`57.4 GiB`, 8-bit VLM, skrócone myślenie `-25%` do `-57%` `<think>`, cenzurowany) — działa w oMLX (`:8000`), ale nie jest zarejestrowany w Splashu. Ponadto 3 modele spoza rodziny Qwen 4 (`Inkling-2-Mini-oQ4e-mtp-SPLASH`, `Qwen3.8-27B-Uncensored-MLX-SPLASH`, `[HDD] Qwen3.8-27B-FP16_huzar_v1-SPLASH`) korzystają z silnika Splash bezpośrednio wewnątrz oMLX (`external_engine: "splash"`).
+**21 profili w `llama-swap` (`13` widocznych w Hermesie `providers.splash`, `13` w OpenCode `provider.splash`):**
+
+| Grupa / Profile w `llama-swap` (`:8002`) | Model bazowy + Drafter | LoRA / Loop | Makro / Okno | Uwagi / Prędkość (M2 Ultra) |
+| :--- | :--- | :--- | :---: | :--- |
+| **`qwen4-huihui-{opencode,hermes}`** *(+ `-loop-*`)* | `Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp` + `incoai/Qwen4-DFlash2` | `qwen4-{opencode,hermes}` (+ `loop-qwen4-t3`) | `splash_128g` · **1M** | **Lider nr 1:** **5/5 PASS** w `63,7 s` (**`147–275 tok/s`**, `74–75%` accept), domyślny dla 4 profili Hermesa. |
+| **`qwen4-uncensored-{opencode,hermes}`** *(+ `-loop-*`)* | `dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp` + `incoai/Qwen4-DFlash2` | `qwen4-{opencode,hermes}` (+ `loop-qwen4-t3`) | `splash_128g` · **1M** | Lżejszy 4-bit VLM (`~20–34 GB` RAM, `145+ tok/s`). |
+| **`qwen4-official-{opencode,hermes}`** | `mlx-community/Qwen4-35B-A3B-oQ8e-mtp` + `incoai/Qwen4-DFlash2` | `qwen4-{opencode,hermes}` | `splash_128g` · **1M** | Czyste, nieabliterowane wagi Alibaby 8-bit. |
+| **`qwen4-swift-{opencode,hermes}`** | `ukisai/Swift-Qwen4-35B-A3B-MLX-8bit` + `incoai/Qwen4-DFlash2` | `qwen4-{opencode,hermes}` | `splash_128g` · **1M** | 8-bit VLM ze skróconym myśleniem (`-54%` `<think>`). |
+| **`qwen38-27b-{opencode,hermes}`** | `orcarouter/Qwen3.8-27B-Uncensored-MLX` + `incoai/Qwen3.8-27B-DFlash2` | `qwen38-27b-{opencode,hermes}` | `splash_128g` · 256k | Lekki Dense 27B bez cenzury (`~15 GB` RAM). |
+| **`inkling2-mini-{opencode,hermes}`** | `mlx-community/Inkling-2-Mini-oQ4e-mtp` + `incoai/Inkling-2-Mini-DFlash2` | `inkling2-{opencode,hermes}` | `splash_128g` · 256k | Ultralekki VLM MoE (`~16–23 GB` RAM). |
+| **`nemochonk-nano-95b`** *(wspólny)* | `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` + `tlwu/DFlash2` | — | **`splash_128g_med`** · **1M** | **`95,3 tok/s` śr.** (`81–137 tok/s`, **4/5 PASS**), profil **`office-pl` (`Office.pl`)**. |
+| **`nemochonk-nano-95b-uncensored`** *(wspólny)* | `pastashrimps/...-Uncensored-MXFP4-BF16-Vision-MTP` + `tlwu/DFlash2` | — | **`splash_128g_med`** · **1M** | **`74,4 tok/s`** (`1,3–1,5×` szybciej niż `oMLX 0.8.10.dev2`). |
+| **`muse-glimmer-1.5`** *(wspólny)* | `merge-pt/Muse-Glimmer-1.5-30B-oQ6e` + `kaisers/DFlash2` | — | `splash_128g` · **1M** | Meta Dense 30B VLM (na co dzień używany równolegle w oMLX dla `office`). |
+| **`qwen38-flash-next`** *(wspólny)* | `GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp` + `incoai/Qwen3.8-Flash-Next-DFlash2` | — | **`splash_152g`** · 256k | `120 GB` VLM z nowym drafterem DFlash2. |
+| **`ternary-bonsai-27b`** *(wspólny)* | `prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit` | — | `splash_128g` · 256k | Ultralekki 2-bit VLM (`8,3 GB`). |
+
+> **Fallback GUI:** Provider `splash_gui` w Hermesie (`splash_loop` w OpenCode) kieruje bezpośrednio na `http://127.0.0.1:8001/v1` (`default`) na wypadek ręcznego startu modelu w `SplashControl` lub `./run-looped-qwen4.sh`. Ponadto 3 modele w oMLX (`Inkling-2-Mini-oQ4e-mtp-SPLASH`, `Qwen3.8-27B-Uncensored-MLX-SPLASH`, `[HDD] Qwen3.8-27B-FP16_huzar_v1-SPLASH`) używają `external_engine: "splash"`.
 
 ---
 
@@ -99,11 +113,13 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 | 31 | `Qwen3.8-27B-FP16_huzar_v1` *(`[HDD]`)* | [orcarouter/Qwen3.8-27B-FP16_huzar_v1](https://huggingface.co/orcarouter/Qwen3.8-27B-FP16_huzar_v1) | MLX Dense FP16 (~`54 GB` · USB-C HDD · oMLX/OpenCode) |
 | 32 | `Qwen3.8-27B-FP16_huzar_v1-SPLASH` *(`[HDD]`)* | [orcarouter/Qwen3.8-27B-FP16_huzar_v1](https://huggingface.co/orcarouter/Qwen3.8-27B-FP16_huzar_v1) | `external_engine: splash` FP16 (~`54 GB` · USB-C HDD · oMLX/OpenCode) |
 | *Draft* | `incoai/Qwen4-35B-A3B-DFlash2` | [incoai/Qwen4-35B-A3B-DFlash2](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2) | Długokontekstowy DFlash2 Drafter dla całej rodziny Qwen 4 (`754 MB`) |
+| *Draft* | `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` | [tlwu/NemoChonk-Nano-95B-A7B-DFlash2](https://huggingface.co/tlwu/NemoChonk-Nano-95B-A7B-DFlash2) | DFlash2 Drafter dla obu `NemoChonk-Nano-95B` w Splash `1.9.3-m1` (`1.0 GB`, `95.3` / `74.4 tok/s`) |
+| *Draft* | `incoai/Qwen3.8-Flash-Next-DFlash2` | [incoai/Qwen3.8-Flash-Next-DFlash2](https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2) | DFlash2 Drafter dla `Qwen3.8-Flash-Next` (`oQ5e`/`oQ6e` w oMLX i `qwen38-flash-next` w `llama-swap`, `1.1 GiB`) |
 | *Draft* | `incoai/GLM-5.3-Flash-DFlash2` | [incoai/GLM-5.3-Flash-DFlash2](https://huggingface.co/incoai/GLM-5.3-Flash-DFlash2) | DFlash2 Drafter dla `GLM-5.3-Flash-oQ4e-mtp` (`2.2 GiB` dysk / `+0.78 GB` RAM) |
-| *Draft* | `kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit` | [kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit](https://huggingface.co/kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit) | 4-bit DFlash2 Drafter dla `Muse-Glimmer-1.5-30B-oQ6e` (`1.6 GiB`, `2.73×` speedup) |
+| *Draft* | `kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit` | [kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit](https://huggingface.co/kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit) | 4-bit DFlash2 Drafter dla `Muse-Glimmer-1.5-30B-oQ6e` (`1.6 GiB`, Tree DFlash `d15`, `64–87 tok/s`) |
 | *Draft* | `incoai/Inkling-2-Mini-DFlash2` / `Qwen3.8-27B-DFlash2` | [incoai/Inkling-2-Mini-DFlash2](https://huggingface.co/incoai/Inkling-2-Mini-DFlash2) | Draftery DFlash2 dla `Inkling-2-Mini` i `Qwen3.8-27B` |
-| *Loop* | `sliderforthewin/Looped-Qwen4-35B-A3B` | [sliderforthewin/Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) | Pure-Recurrence Loop Adapter (`qwen4-t3` / `qwen4-t2`, `0.35 GB`, Splash `:8001`) |
-| *LoRA* | `qwen4-hermes` / `qwen4-opencode` (`~/lora/`) | [harness-hub/Qwen4-35B-A3B-hermes-adapted](https://huggingface.co/harness-hub/Qwen4-35B-A3B-hermes-adapted) | Adaptery LoRA (`r=32`, `alpha=64`, `q/k/v/o_proj`) pod SplashControl (`:8001`) |
+| *Loop* | `sliderforthewin/Looped-Qwen4-35B-A3B` | [sliderforthewin/Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B) | Pure-Recurrence Loop Adapter (`~/lora/loop-qwen4-t3`, `0.35 GB`, Splash) |
+| *LoRA* | `qwen4`, `qwen38-27b`, `inkling2` × `{hermes,opencode}` (`~/lora/`) | [harness-hub/Qwen4-35B-A3B-hermes-adapted](https://huggingface.co/harness-hub/Qwen4-35B-A3B-hermes-adapted) | Komplet **6 adapterów PEFT LoRA** z `harness-hub` w `~/lora/` podpiętych pod `llama-swap :8002` |
 
 ---
 
@@ -112,7 +128,7 @@ Wszystkie modele znajdują się w lokalnym katalogu bazowym `~/.lmstudio/models/
 Dostępne są dwa zoptymalizowane warianty konfiguracji:
 
 ### 🏆 Wariant 1: Zero-Swap Dynamic (Domyślny & Rekomendowany: Kompresor = Model Sesji)
-* **Model główny:** Dowolny z **30 modeli `omlx` w Hermesie (`32` w oMLX)** + uniwersalny **`splash/default`** (`:8001`) — domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, a jako **liderzy 1M kontekstu** rekomendowane **`Qwen4-35B-A3B-oQ8e-mtp`**, **`Swift-Qwen4-35B-A3B-MLX-8bit`**, **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** oraz odcenzurowane Qwen 4 (`Huihui oQ8e` / `43GB` / `Uncensored oQ4e`)
+* **Model główny:** Dowolny z **30 modeli `omlx` + 13 profili `splash` (`:8002`) + 1 `splash_gui` (`:8001`) w Hermesie (`32` w oMLX)** — w codziennej pracy 4 z 6 profili używają **`splash/qwen4-huihui-hermes`**, `office` działa równolegle na **`omlx/Muse-Glimmer-1.5-30B-oQ6e`**, a `office-pl` na **`splash/nemochonk-nano-95b`** (`splash_128g_med`)
 * **Kompresor (`auxiliary.compression`):** `provider: auto`, `model: ""`
 * **Zasada działania:** Hermes dynamicznie używa do kompresji tego samego modelu, który aktualnie prowadzi konwersację.
 * **Zalety:**
@@ -122,7 +138,7 @@ Dostępne są dwa zoptymalizowane warianty konfiguracji:
 
 ### ⚡ Wariant 2: Dual-Model Resident (Szybki Dedykowany Kompresor 27B)
 * **Model główny:** `Qwen3.8-Flash-Next-oQ5e-mtp` (256k, ~119.9 GB) lub `Qwen4-35B-A3B-oQ8e-mtp` (1M, ~58.8 GB)
-* **Kompresor (`auxiliary.compression`):** `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB, silnik **Splash 1.9.2-m1**)
+* **Kompresor (`auxiliary.compression`):** `Qwen3.8-27B-Uncensored-MLX-SPLASH` (256k, ~15 GB, silnik **Splash M1 `1.9.3-m1`**)
 * **Zasada działania:** Dedykowany, mniejszy model 27B realizuje podsumowania kontekstu napędzany ultraszybkim silnikiem Splash M1 z podziałem GPU/ANE (`share 0.26`) oraz akceleracją spekulatywną DFlash2 (`3.5–3.92` tok/cykl).
 * **Integracja z Watchdogiem:** Model 27B Splash ma ustawioną flagę `"is_pinned": true` w `model_settings.json`, dzięki czemu demon Watchdoga nie wyładowuje go z pamięci obok modelu głównego.
 * **Pamięć RAM:** ~120 GB (`Flash-Next-oQ5e`) + 15 GB (`27B Splash`) + ~1.3 GB (`DFlash2 draft`) = **~136.3 GB** (dla `Qwen4-35B-A3B-oQ8e-mtp` zaledwie **~75 GB**, zostawiając ponad 100 GB zapasu pod limitem `186 GB`).
@@ -303,12 +319,14 @@ Od 29 Listopada 2026 skrypt [`./omlx_bench.sh`](omlx_bench.sh) został rozszerzo
 
 ## 6. Zestawienie Plików Konfiguracyjnych
 
-- `Qwen4.md` – Case study **„Qwen4 na oMLX i Splash”** (matematyka RAM dla okna `1M`, porównanie 4 modeli w Splashu `:8001` i 5 wariantów Qwen 4, wyniki `--stages all` oraz raport E2E offline `Plan → Build`).
-- `config.yaml` / `config.variant1-single-model.yaml` – Konfiguracja Hermesa (`v1.1.0`, schemat `v61`) dla Wariantu 1 (`30` modeli `omlx` + `1` `splash/default`).
+- `Qwen4.md` – Case study **„Qwen4 na oMLX i Splash”** (matematyka RAM dla okna `1M`, porównanie 5 wariantów Qwen4, wyniki `--stages all`, raport E2E offline `Plan → Build` oraz 4-way test z 30–31.12.2026).
+- `hermes_profiles/` – Wersjonowane definicje wszystkich **6 profili Hermes Agent** (`Developer`, `research`, `ops`, `office`, `office-pl`, `assistant`) + `install_profiles.sh`.
+- `launchd/llama-swap-config.yaml` / `com.wojcio.llama-swap.plist` – Dynamiczne proxy `llama-swap v287` (`*:8002` → `splash-m1 1.9.3-m1 :8001`, 21 modeli, makra `splash_128g` / `splash_128g_med` / `splash_152g`).
+- `config.yaml` / `config.variant1-single-model.yaml` – Konfiguracja Hermesa (`v1.1.2`, schemat `v61`) dla Wariantu 1 (`30` modeli `omlx` + `13` `splash` + `1` `splash_gui`).
 - `config.variant2-dual-model.yaml` – Konfiguracja Hermesa dla Wariantu 2.
-- `model_settings.json` / `model_settings.variant1-single-model.json` – Ustawienia `32` modeli oMLX dla Wariantu 1 (`1M` dla rodziny `Qwen4`, `NemoChonk-Nano` i `Muse-Glimmer`, `256k` dla pozostałych).
+- `model_settings.json` / `model_settings.variant1-single-model.json` – Ustawienia `32` modeli oMLX dla Wariantu 1 (`1M` dla rodziny `Qwen4`, `NemoChonk-Nano` i `Muse-Glimmer`, `DFlash2` podpięte również dla `Qwen3.8-Flash-Next oQ5e/oQ6e`).
 - `model_settings.variant2-dual-model.json` – Ustawienia modeli oMLX dla Wariantu 2 (`Qwen3.8-27B-Uncensored-MLX-SPLASH` jako `pinned`).
-- `run-looped-qwen4.sh` – Skrypt CLI uruchamiający wybrany z 4 wariantów `Qwen4-35B-A3B` na `Splash M1` (`:8001`, `T=3`, `--offline`).
+- `run-looped-qwen4.sh` – Awaryjny skrypt CLI uruchamiający wybrany z 4 wariantów `Qwen4-35B-A3B` na `Splash M1` (`:8001`, `T=3`, `--offline`).
 - `model_profiles.json` – Profile wykonawcze `work`, `turbo`, `setup` (schemat `version: 2`, bez sztywnego limitu głębokości MTP).
-- `settings.json` – Globalne parametry serwera oMLX (`0.8.9`, limit `186 GB`).
-- `switch-variant.sh` – Skrypt przełączania wariantów (z zachowaniem lokalnych kluczy API).
+- `settings.json` – Globalne parametry serwera oMLX (`0.8.10.dev2`, `cache_compression: true`, limit `186 GB`).
+- `switch-variant.sh` – Skrypt przełączania wariantów (`1|2`, `--local|--remote`) i synchronizacji modeli do wszystkich 6 profili agentów (`--sync-profiles`).

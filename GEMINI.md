@@ -6,17 +6,18 @@ Gdy uruchamiasz sesję `agy` w tym katalogu, zapoznaj się z poniższym kontekst
 
 ## 🎯 Główne Założenia Projektu
 
-Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wersjonowaną konfigurację modeli dla **Hermes Agenta** oraz serwera **oMLX** na komputerze **Mac Studio (192 GB Unified Memory)**.
+Ten katalog (`/Users/wojcio/Desktop/Devel/omlx_hermes_config`) zawiera centralną, wersjonowaną konfigurację modeli dla **Hermes Agenta (`v1.1.2`, 6 profili agentów)**, serwera **oMLX (`0.8.10.dev2`, build `4731`, `cache_compression: true`)**, proxy **`llama-swap v287` (`*:8002`)** oraz silnika **Splash M1 (`1.9.3-m1` / `SplashControl v1.42.0`, `:8001`)** na komputerze **Mac Studio M2 Ultra (192 GB Unified Memory, limit Metal `186 GB`)**.
 
 1. **Pełna historia i decyzje sesji:**
-   - Szczegółowy opis decyzji architektonicznych i ustaleń znajduje się w pliku [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
-   - Tabela parametrów dla **30 modeli w Hermesie (32 w oMLX)** (okna do 512k/1M, sampling, parsery, VLM/OCR/GUI/Decision) oraz bezpośrednie linki do Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
-   - Praktyczny przewodnik obsługi CLI oraz dobór modeli pod kątem 7 ról zawodowych i użytkowych (Use Cases) znajduje się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
-   - Pełne case study lidera `Qwen4-35B-A3B-oQ8e-mtp` (lokalne okno `1M`, `--stages all` `4/4 PASS` oraz pilotaż 100% offline `Plan (oQ6e) → Build (Qwen4)` w OpenCode `v2.4.5`) znajduje się w [`Qwen4.md`](Qwen4.md).
+   - Bieżąca wizytówka architektury, 6 profili Hermesa i wyniki benchmarków znajdują się w [`README.md`](README.md) oraz [`hermes_profiles/README.md`](hermes_profiles/README.md).
+   - Archiwalny zapis pierwotnej sesji (sierpień–listopad 2026) znajduje się w [`SESJA_KONTEKST.md`](SESJA_KONTEKST.md).
+   - Tabela parametrów dla **32 modeli w oMLX** (`30 omlx + 13 splash + 1 splash_gui` w Hermesie, `21` profili w `llama-swap :8002`), drafterów DFlash2, 6 adapterów PEFT LoRA oraz linki Hugging Face znajdują się w [`konfiguracja-modeli.md`](konfiguracja-modeli.md).
+   - Praktyczny przewodnik obsługi 6 profili CLI oraz dobór modeli pod kątem 7 ról znajdują się w [`HowTo_JakUzywac.md`](HowTo_JakUzywac.md).
+   - Pełne case study lidera **`Qwen4-35B-A3B`** (okno `1M`, `--stages all` `4/4 PASS`, workflow `Plan → Build` oraz head-to-head `5/5` w `63,7 s` / `147–275 tok/s` na `Splash 1.9.3-m1` + LoRA) znajduje się w [`Qwen4.md`](Qwen4.md).
 
 2. **Dwa Dostępne Warianty Konfiguracji:**
-   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania i pełna dynamika dla wszystkich 30 modeli (domyślnie `Qwen3.8-Flash-Next-oQ5e-mtp`, limit pamięci Metal `186 GB`).
-   - **Wariant 2 (Dual-Model Resident):** `Qwen3.8-Flash-Next-oQ5e-mtp` (lub `Qwen4-35B-A3B-oQ8e-mtp`) jako model główny + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (~15 GB w RAM, `is_pinned: true`, silnik **Splash 1.9.2-m1**) jako dedykowany szybki kompresor.
+   - **Wariant 1 (Domyślny / Zero-Swap Dynamic):** Kompresor = aktualny model sesji (`provider: auto`, `model: ''`), brak opóźnień przełączania dla wszystkich modeli (`30 omlx + 13 splash + 1 splash_gui`, limit pamięci Metal `186 GB`).
+   - **Wariant 2 (Dual-Model Resident):** Model główny oMLX + `Qwen3.8-27B-Uncensored-MLX-SPLASH` (`~15 GB` w RAM, `is_pinned: true`, silnik **Splash M1 `1.9.3-m1`**) jako dedykowany szybki kompresor.
    - Do przełączania wariantów służy skrypt: `./switch-variant.sh [1|2] [--local|--remote]`.
    - **Automatyczna synchronizacja profili agentów Hermesa (`~/.hermes/profiles/*/config.yaml`):**
      * **ZASADA OBOWIĄZKOWA:** Każda zmiana modeli lub providerów po stronie **oMLX** (`:8000`) lub **Splash / llama-swap** (`:8002` / `:8001`) MUSI zostać zsynchronizowana nie tylko z głównym `~/.hermes/config.yaml` (`default`), ale również ze wszystkimi profilami agentów w `~/.hermes/profiles/*/config.yaml` (np. `research` oraz każdy nowo utworzony agent Hermesa).
@@ -43,6 +44,8 @@ Ten katalog (`/Users/wojcio/Desktop/omlx_hermes_config`) zawiera centralną, wer
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
 ## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+- **Kompleksowy audyt i synchronizacja całej dokumentacji `.md` z rzeczywistym stanem stosu (31 Grudnia 2026):**
+  * Zaktualizowano 7 plików (`README.md`, `HowTo_JakUzywac.md`, `konfiguracja-modeli.md`, `Qwen4.md`, `skill_kompresor.md`, `GEMINI.md`, notka archiwalna w `SESJA_KONTEKST.md`) do realnego stanu na 31.12.2026 (`oMLX 0.8.10.dev2` build `4731`, `Splash M1 1.9.3-m1`, `SplashControl v1.42.0`, `llama-swap v287 :8002` z 21 profilami i 6 LoRA `harness-hub`, `Hermes Agent v1.1.2` z 6 profilami, `OpenCode v2.6.7`, `cache_compression: true`, 4-way benchmark jakościowy i nowe draftery DFlash2).
 - **Upgrade `oMLX 0.8.10.dev2` (build `4731`), `cache_compression: true` oraz wdrożenie `incoai/Qwen3.8-Flash-Next-DFlash2` + porównanie `oQ5e` vs `oQ6e` (31 Grudnia 2026):**
   * **oMLX `0.8.10.dev2` (build `4731`):** Włączono `cache.cache_compression: true` (Lossless Cache Compression, `-23%` do `-61%` zapisów SSD, `5–8 ms` w tle) w `~/.omlx/settings.json` i zsynchronizowano schemat do `settings.json` w repo (`single_model_mode: false` pozostawiono wyłączone na rzecz naszego watchdoga `launchd`). Live test potwierdził **`+63%` do `+83%`** skoku prędkości na `NemoChonk-Nano-95B Uncensored BF16` (`30,1–30,6` → **`49,0–56,0 tok/s`**, fix `#7224`) oraz **`64,1–76,9 tok/s`** z 100% poprawnym JSON na `Muse-Glimmer-1.5-30B-oQ6e` (`office`).
   * **Drafter `incoai/Qwen3.8-Flash-Next-DFlash2` (`1,1 GiB`):** Pobrano do `~/.lmstudio/models/incoai/Qwen3.8-Flash-Next-DFlash2`, podpięto pod `Qwen3.8-Flash-Next-oQ5e-mtp` i `oQ6e-mtp` we wszystkich plikach `model_settings*.json` (`dflash_enabled: true`, `mtp_enabled: false`) oraz pod `qwen38-flash-next` w `llama-swap` (`launchd/llama-swap-config.yaml`).

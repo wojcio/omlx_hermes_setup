@@ -1,10 +1,11 @@
 # Qwen4 na oMLX — Case Study (Lokalny Kontekst 1M & Workflow Plan → Build 100% Offline)
 
-**Data pomiarów:** 4–27 grudnia 2026  
+**Data pomiarów:** 4–31 grudnia 2026  
 **Platforma:** Mac Studio M2 Ultra (192 GB Unified Memory, sufit Metal `iogpu.wired_limit_mb=186777` / `186 GB`)  
-**Aktualny stos (27.12.2026):** `oMLX 0.8.9` (build `4515`), `Splash M1 1.9.2-m1`, `SplashControl v1.41.0`, `MLX 0.32.5`, `OpenCode v2.6.7`, `Hermes Agent v1.1.0`  
-**Model główny (Executor 1M):** [`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)  
-**Model planujący (Planner 6-bit):** [`Jundot/Qwen3.8-Flash-Next-oQ6e-mtp`](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)
+**Aktualny stos (31.12.2026):** `oMLX 0.8.10.dev2` (build `4731`, `cache_compression: true`), `Splash M1 1.9.3-m1`, `SplashControl v1.42.0`, `llama-swap v287` (`*:8002` → `:8001`), `OpenCode v2.6.7`, `Hermes Agent v1.1.2`  
+**Lider codzienny (Splash `1.9.3-m1` + PEFT LoRA):** [`mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`](https://huggingface.co/mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp) (`qwen4-huihui-opencode` / `qwen4-huihui-hermes`)  
+**Model bazowy (oMLX Executor 1M):** [`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ8e-mtp)  
+**Model planujący (Planner 6-bit + DFlash2):** [`Jundot/Qwen3.8-Flash-Next-oQ6e-mtp`](https://huggingface.co/Jundot/Qwen3.8-Flash-Next-oQ6e-mtp)
 
 ---
 
@@ -168,7 +169,7 @@ Po aktualizacji do **`oMLX 0.8.6rc1`** (build `4147`, `#6059`) i **`Splash 1.7.7
 
 ## 8. Pełny Przegląd 4 Modeli w Splashu (`:8001`) oraz 5 Wariantów `Qwen4-35B-A3B` (27 Grudnia 2026)
 
-Na Mac Studio M2 Ultra działają równolegle dwa serwery lokalne: **oMLX (`:8000`, `0.8.9`)** z pełnym zestawem **5 wariantów `Qwen4-35B-A3B`** oraz dedykowany **Splash M1 (`:8001`, `1.9.2-m1` + `SplashControl v1.41.0`)**, w którym zarejestrowane są **4 warianty `Qwen4-35B-A3B`** (`~/Library/Application Support/Splash/models/`) uruchamiane z adapterem pętli **`qwen4-t3`** (`72` efektywne warstwy; dostępny też `qwen4-t2`) i adapterami **LoRA** (`~/lora/qwen4-hermes` aktywny w SplashControl oraz `~/lora/qwen4-opencode`, `r=32`, `alpha=64`):
+Na Mac Studio M2 Ultra działają równolegle dwa serwery lokalne: **oMLX (`:8000`, `0.8.10.dev2`)** z pełnym zestawem **5 wariantów `Qwen4-35B-A3B`** oraz **Splash M1 (`:8001`, `1.9.3-m1` + `SplashControl v1.42.0`)** zarządzany dynamicznie przez **`llama-swap v287` (`*:8002`)**, z adapterem pętli **`qwen4-t3`** (`72` efektywne warstwy) i adapterami **LoRA** (`~/lora/qwen4-hermes` oraz `~/lora/qwen4-opencode`, `r=32`, `alpha=64`):
 
 | Model (`Qwen4-35B-A3B`, okno `1M`, `1` warstwa MTP) | W Splashu `:8001` | Kwantyzacja (`config.json`) | Dysk | RAM (Splash / oMLX) | Wizja (VLM) | Cenzura | Najważniejsze cechy |
 | :--- | :---: | :--- | ---: | :---: | :---: | :---: | :--- |
@@ -181,5 +182,23 @@ Na Mac Studio M2 Ultra działają równolegle dwa serwery lokalne: **oMLX (`:800
 ### Czym w skrócie różnią się większe warianty w Splashu (poza `uncensored`)?
 1. **`Qwen4-35B-A3B-oQ8e-mtp` vs `Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`:** Oba są jedynymi **pełnymi 8-bitowymi** modelami w Splashu i pod względem kwantyzacji, rozmiaru (`57.8 GiB`), MTP i wizji VLM są identyczne — różni je wyłącznie abliteracja wag w Huihui (oficjalny `oQ8e` zachowuje 100% nienaruszonych wag Alibaby, a `Huihui` usuwa odmowy).
 2. **`orcarouter/Qwen4-35B-A3B-abliterated-MLX` (`43GB`):** Nie jest pełnym Q8 — to **mieszana kwantyzacja 4/5/6/8-bit** (`40.1 GiB` na dysku) i **nie posiada modułu wizji (`vision=False`)**, więc służy wyłącznie do tekstu/kodu (`--language-only`).
-3. **Konfiguracja aktywna w `SplashControl v1.41.0` (`:8001`):** `maxContext: 1M`, `maxMemory: 128G`, `maxCacheDisk: 64G`, `kvFormat: int8`, `strictThinking: on`, `reasoningEffort: max`, `loopAdapter: qwen4-t3`, `loraAdapter: ~/lora/qwen4-hermes`, bind wyłącznie `127.0.0.1:8001` + bezpieczny dostęp Tailscale `100.123.37.101:8001` (`tailscale serve`).
+3. **Konfiguracja aktywna w `llama-swap v287` (`:8002`) & `SplashControl v1.42.0` (`:8001`):** `maxMemory: 128G`, `maxCacheDisk: 64G`, `--persistent-cache`, `--idle-release 15m`, `--strict-thinking`, `--default-reasoning-effort max` (dla Qwen4), `--offline`, `autoRecover: false` w GUI (automatyczna adopcja aktywnego `splash-m1 :8001`) oraz dostęp zdalny przez Tailscale `100.123.37.101:8002`.
 4. **Inne modele z silnikiem Splash pod oMLX (`:8000`):** Niezależnie od `SplashControl`, w `~/.omlx/model_settings.json` działają 3 profile `external_engine: "splash"`: `Inkling-2-Mini-oQ4e-mtp-SPLASH`, `Qwen3.8-27B-Uncensored-MLX-SPLASH` oraz `[HDD] Qwen3.8-27B-FP16_huzar_v1-SPLASH`.
+
+---
+
+## 9. Ewolucja na `Splash M1 1.9.3-m1` + `llama-swap v287` + PEFT LoRA (`harness-hub`) & Benchmark 4 Modeli (27–31 Grudnia 2026)
+
+Między 27 a 31 grudnia 2026 cała rodzina Qwen4 (oraz modele towarzyszące) przeszła na dynamiczny routing **`llama-swap v287` (`*:8002` → `splash-m1 1.9.3-m1 :8001`)** z automatyczną adopcją przez **`SplashControl v1.42.0`** (`autoRecover: false`) i kompletem **6 adapterów PEFT LoRA z `harness-hub`** w `~/lora/` (`qwen4-{hermes,opencode}`, `qwen38-27b-{hermes,opencode}`, `inkling2-{hermes,opencode}`).
+
+### Wyniki bezpośredniego testu jakościowego 4 modeli (30–31.12.2026, `temp=0.0`, 5 zadań: 3× `CanItEdit` + PL logika/VAT + audyt faktury VAT → surowy JSON)
+
+| Model | Silnik / Konfiguracja | `refactor_tree` | `bugfix_fs` | `bugfix_dpll` (28 asercji) | `pl_logic_trap` | `pl_invoice_json` | Wynik / Czas |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| 🥇 **`qwen4-huihui-opencode`** | `Splash 1.9.3-m1` + LoRA + DFlash2 (`58 GB`) | **PASS** `3,8 s` (`275,1 tok/s`) | **PASS** `3,4 s` (`268,1 tok/s`) | **PASS** `45,7 s` (`147,0 tok/s`) | **PASS** `3,8 s` (`150,3 tok/s`) | **PASS** `7,0 s` (`194,5 tok/s`) | **5/5 · `63,7 s`** |
+| 🥈 **`nemochonk-nano-95b`** | `Splash 1.9.3-m1` · `splash_128g_med` (`medium`, `55 GB`) | **PASS** `12,8 s` (`117,0 tok/s`) | **PASS** `10,8 s` (`137,4 tok/s`) | FAIL (`length`, `102,4 s`) | **PASS** `5,4 s` (`120,3 tok/s`) | **PASS** `23,7 s` (`113,4 tok/s`) | **4/5 · `155,1 s`** |
+| 🥉 **`Qwen3.8-Flash-Next-oQ6e-mtp`** | `oMLX 0.8.10.dev2` + `incoai` DFlash2 (`140 GB`) | **PASS** `84,0 s` (`72,5 tok/s`) | **PASS** `20,1 s` (`85,9 tok/s`) | FAIL (`length`, `123,3 s`) | **PASS** `6,7 s` (`88,1 tok/s`) | FAIL (`length`, `53,2 s`) | **3/5 · `287,3 s`** |
+| 4 **`Qwen3.8-Flash-Next-oQ5e-mtp`** | `oMLX 0.8.10.dev2` + `incoai` DFlash2 (`119 GB`) | **PASS** `50,2 s` (`60,6 tok/s`) | **PASS** `58,0 s` (`70,1 tok/s`) | FAIL (`length`, `135,5 s`) | **PASS** `9,2 s` (`72,6 tok/s`) | FAIL (`length`, `61,4 s`) | **3/5 · `314,3 s`** |
+
+- **`qwen4-huihui-opencode` / `qwen4-huihui-hermes`** deklasuje większe modele zarówno jakością (**5/5**), jak i dyscypliną `<think>` oraz prędkością (`147–275 tok/s`, **74–75% akceptacji DFlash2** na edycjach kodu), zasilając obecnie **4 z 6 profili Hermesa** (`Developer`, `research`, `ops`, `assistant`) bez jakichkolwiek swapów pamięci.
+- W `oMLX 0.8.10.dev2` naprawiono ponadto zawieszanie GPU Qwen4 na M2 przed macOS 27 (`#7319`, `#7321`).

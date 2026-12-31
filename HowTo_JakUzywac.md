@@ -1,38 +1,50 @@
 # Przewodnik Użytkownika: Jak i Do Czego Używać Hermesa z Modelami oMLX i Splash
 
-Praktyczna instrukcja obsługi agenta **Hermes (`v1.1.0`, schemat `v61`)** współpracującego z lokalnym serwerem **oMLX (`0.8.9`, port `:8000`)** oraz dedykowanym serwerem **Splash M1 (`1.9.2-m1` / `SplashControl v1.41.0`, port `:8001`)** na platformie Apple Silicon (Mac Studio 192 GB Unified Memory, limit GPU Metal podniesiony do **186 GB**). Dokument zawiera ściągawkę komend CLI, opis **4 modeli zarejestrowanych w Splashu** oraz dobór optymalnych modeli z bazy **30 modeli oMLX + 1 `splash/default` w Hermesie (`32` modele w oMLX / OpenCode)** pod kątem 7 ról.
+Praktyczna instrukcja obsługi agenta **Hermes (`v1.1.2`, schemat `v61`, 6 profili agentów)** współpracującego z lokalnym serwerem **oMLX (`0.8.10.dev2`, build `4731`, port `:8000`, `cache_compression: true`)**, dynamicznym proxy **`llama-swap v287`** (`*:8002` → `:8001`, **21 profili Splash** z 6 adapterami PEFT LoRA z `harness-hub`) oraz silnikiem **Splash M1 (`1.9.3-m1` / `SplashControl v1.42.0`, port `:8001`)** na Apple Silicon (Mac Studio M2 Ultra 192 GB Unified Memory, limit GPU Metal **`186 GB`**). Dokument zawiera ściągawkę profili i komend CLI, opis **13 profili `splash/*` w Hermesie** oraz dobór modeli z bazy **30 modeli `omlx` + 13 `splash` + 1 `splash_gui` w Hermesie (`32 + 13 + 1` w OpenCode)** pod kątem 7 ról.
 
 ---
 
-## 1. Szybki Start – Podstawowe Komendy Hermesa
+## 1. Szybki Start – 6 Profili Hermesa i Komendy CLI
 
-### Uruchamianie sesji z wybranym modelem
-Domyślnie Hermes startuje z modelem `Qwen3.8-Flash-Next-oQ5e-mtp` (~67.5–97 tok/s, VLM + Lightning MTP), natomiast **liderem całej konfiguracji (4/4 PASS, pełne lokalne okno `1M` w `~70 GB` RAM)** jest rodzina **`Qwen4-35B-A3B`** (`oQ8e-mtp` / `Swift-8bit` / `Huihui-oQ8e` / `Uncensored-oQ4e`) oraz **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** (`1M`, `84–96 tok/s`, `54.6 GB` RAM). Aby uruchomić Hermesa od razu z wybranym modelem, użyj flagi `-m`:
+### Najwygodniejszy start: 6 gotowych profili agentów
+Na co dzień nie musisz ręcznie podawać flagi `-m` — w systemie działa **6 wyspecjalizowanych profili Hermesa** z odizolowaną pamięcią, przyciętymi narzędziami i automatycznym routingiem do Splash (`:8002`) lub równoległego oMLX (`:8000`):
 
 ```bash
-# 🏆 Start z liderem 1M kontekstu (Qwen4-35B-A3B-oQ8e-mtp: 4/4 PASS, szczyt 156.5 tok/s, 58.8 GB RAM)
-hermes -m Qwen4-35B-A3B-oQ8e-mtp
+hermes          # Developer (default) -> splash/qwen4-huihui-hermes (8-bit, zero-swap, 147–275 tok/s, 5/5 PASS)
+research        # R&D (READ-ONLY)     -> splash/qwen4-huihui-hermes (zero-swap, audyt & radar stacku)
+ops             # DevOps / SysAdmin   -> splash/qwen4-huihui-hermes (zero-swap, Mikrus, Caddy, launchd)
+office          # Biuro / OCR / Audio -> omlx/Muse-Glimmer-1.5-30B-oQ6e (równoległy :8000, 64–87 tok/s)
+office-pl       # Office.pl (PL/VLM)  -> splash/nemochonk-nano-95b (medium + 4096 think budget, 81–137 tok/s)
+assistant       # Asystent TTS        -> splash/qwen4-huihui-hermes (zero-swap, reasoning_effort: low)
+```
 
-# ⚡ Start z szybkim Qwen 4 o skróconym myśleniu (-56.6% <think>, 1.85x szybciej, 1M VLM)
-hermes -m Swift-Qwen4-35B-A3B-MLX-8bit
+> 💡 **Dlaczego `office` działa na oMLX, a 4 profile na Splashu?** `qwen4-huihui-hermes` (`~58 GB` na Splash `:8001`) + `Muse-Glimmer-1.5-30B-oQ6e` (`~27–29 GB` na oMLX `:8000`) zajmują razem tylko **`~85 GB` z `192 GB` RAM** — działają równolegle bez przeładowywania modeli!
 
-# 🔁 Start na serwerze Splash (:8001, Qwen 4 Looped T=3 + LoRA qwen4-hermes, 1M VLM)
-hermes --provider splash -m default
+### Uruchamianie sesji z ręcznie wybranym modelem
+Aby uruchomić Hermesa jednorazowo na konkretnym modelu (przez `splash` `:8002` lub `omlx` `:8000`), użyj `--provider` i `-m`:
 
-# 🔥 Start z Mistral 5 Nano 95B/1M (54.6 GB RAM, VLM, PL, 84–96 tok/s)
-hermes -m NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
+```bash
+# 🏆 Lider codzienny na Splash (:8002): Qwen4 Huihui 8-bit + Hermes LoRA + DFlash2 (5/5 PASS, 147–275 tok/s)
+hermes --provider splash -m qwen4-huihui-hermes
 
-# Start z domyślnym modelem głównym (Qwen3.8-Flash-Next-oQ5e-mtp)
-hermes
+# 🇵🇱 Mistral 5 Nano 95B/1M na Splash (:8002, makro splash_128g_med: medium + 4096 think budget, 81–137 tok/s)
+hermes --provider splash -m nemochonk-nano-95b
 
-# Start z lekkim i błyskawicznym Inkling-2-Mini (16.3 GB RAM, natywny DFlash2: 64.5 tok/s, 3/3 PASS)
-hermes -m Inkling-2-Mini-oQ4e-mtp
+# 🔓 Mistral 5 Nano Uncensored BF16 na Splash (:8002: 74,4 tok/s) lub w oMLX (:8000: 49–56 tok/s po fixie #7224)
+hermes --provider splash -m nemochonk-nano-95b-uncensored
+hermes --provider omlx -m NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP
 
-# Start z flagowym gigantem 320B MoE w 4-bit + DFlash2 (174.7 GB RAM, 33.1–40.8 tok/s)
-hermes -m GLM-5.3-Flash-oQ4e-mtp
+# ⚡ Szybki Qwen4 Swift (-56% <think>) przez Splash (:8002) lub oMLX (:8000)
+hermes --provider splash -m qwen4-swift-hermes
 
-# Błyskawiczne polecenie z linii komend (external_engine: splash w oMLX, 80.5 śr. / do 118.0 tok/s)
-hermes -m Qwen3.8-27B-Uncensored-MLX-SPLASH -z "Przedstaw w 3 punktach podsumowanie kluczowych zalet silnika Splash."
+# ✨ Równoległy Meta Dense 30B/1M (Tree DFlash d15, 64–87 tok/s, 100% JSON)
+hermes --provider omlx -m Muse-Glimmer-1.5-30B-oQ6e
+
+# 🧠 Qwen3.8-Flash-Next 6-bit + nowy DFlash2 w oMLX (140 GB, 67–88 tok/s — szybszy niż oQ5e!)
+hermes --provider omlx -m Qwen3.8-Flash-Next-oQ6e-mtp
+
+# 🏛️ Kolos 320B MoE w 4-bit + DFlash2 (174,7 GB RAM, 33,1–40,8 tok/s, chroniony przez Heavy-Model RAM Guard)
+hermes --provider omlx -m GLM-5.3-Flash-oQ4e-mtp
 ```
 
 ### Zmiana modelu i parametrów w trakcie rozmowy
@@ -51,17 +63,19 @@ W otwartej sesji czatu Hermesa możesz w każdej chwili przełączyć model bez 
   hermes -m Qwen4-35B-A3B-oQ8e-mtp --worktree
   ```
 
-### Modele w Splashu (`:8001`, `Splash 1.9.2-m1` + `SplashControl v1.41.0`) — który wybrać?
-W `SplashControl` (`~/Library/Application Support/Splash/models/`) masz zarejestrowane **4 warianty `Qwen4-35B-A3B`** (uruchamiane z `qwen4-t3` = 72 efektywne warstwy i opcjonalną LoRA `~/lora/qwen4-hermes` lub `~/lora/qwen4-opencode`). W Hermesie (`--provider splash -m default`), OpenCode (`splash_loop/default`) i Cherry Studio jeden alias **`default`** zawsze kieruje na aktualnie wybrany model:
+### Dynamiczny Routing Splash (`llama-swap v287` `:8002` → `Splash 1.9.3-m1` `:8001`) — który profil wybrać?
+Zamiast ręcznego przełączania modeli w GUI, **`llama-swap v287`** (`*:8002`) automatycznie uruchamia i podmienia wybrany model **`splash-m1 1.9.3-m1`** na stałym porcie **`:8001`** (dzięki czemu `SplashControl v1.42.0` z `autoRecover: false` automatycznie go adoptuje i pokazuje live `tok/s`). W Hermesie provider `splash` udostępnia **13 profili** (OpenCode ma bliźniacze 13 z adapterami `*-opencode`, łącznie **21 modeli w `llama-swap`**; awaryjny bezpośredni port `:8001` to `splash_gui/default`):
 
-| Model w Splashu (`:8001`) | Kwantyzacja | Dysk / RAM (Splash) | Wizja (VLM) | Cenzura | Kiedy przełączać? |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **`dsif2012/Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** *(domyślny)* | **4-bit `oQ4e`** | `32.8 GiB` / ~`20 GB` | **Tak** | Uncensored | **Codzienny domyślny w SplashControl** (z `qwen4-t3` + LoRA `qwen4-hermes`) — najlżejszy, szybki (`89.7–150.5 tok/s`), z wizją. |
-| **`mlx-community/Qwen4-35B-A3B-oQ8e-mtp`** | **Pełny 8-bit `oQ8e`** | `57.8 GiB` / ~`35 GB` | **Tak** | Oficjalny | **Czyste wagi Alibaby** (zero ingerencji abliteracji) — wybierz do najtrudniejszej logiki, kodowania i recenzji. |
-| **`mlx-community/Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** | **Pełny 8-bit `oQ8e`** | `57.8 GiB` / ~`35 GB` | **Tak** | Abliterated | **Identyczny technicznie z oficjalnym `oQ8e`** (ten sam rozmiar, kwantyzacja, MTP i VLM), jedyna różnica to brak odmów (abliteracja Huihui-AI, **4/4 PASS** w `T=3`). |
-| **`orcarouter/Qwen4-35B-A3B-abliterated-MLX`** *(`43GB`)* | **Mieszany 4/5/6/8-bit** *(nie pełny Q8!)* | `40.1 GiB` / ~`26 GB` | **Nie** (`--language-only`) | Abliterated | Lżejszy o `~18 GiB` od pełnych Q8 i zwięzły, ale **wyłącznie tekst/kod** (bez enkodera obrazów/PDF). |
-
-*(W oMLX `:8000` masz jeszcze piąty wariant Qwen 4 — **`Swift-Qwen4-35B-A3B-MLX-8bit`** `57.4 GiB`, 8-bit VLM o skróconym `<think>`, cenzurowany — nie jest zarejestrowany w Splashu.)*
+| Profil w Hermesie (`--provider splash -m ...`) | Kwant / Adaptery (`~/lora/`) | RAM (Splash) | Makro / Reasoning | Kiedy wybierać? |
+| :--- | :--- | :---: | :---: | :--- |
+| **`qwen4-huihui-hermes`** *(domyślny 4 profili)* | 8-bit `oQ8e` + `qwen4-hermes` LoRA + DFlash2 | ~`58 GB` | `splash_128g` (`max`) | **Numer 1 do wszystkiego** (**5/5 PASS** w `63,7 s`, **`147–275 tok/s`**), VLM `1M`, bez odmów. |
+| **`qwen4-huihui-loop-hermes`** | jw. + `loop-qwen4-t3` (`72` warstwy) | ~`58 GB` | `splash_128g` (`max`) | Głębsze rozumowanie wielowarstwowe (`T=3`) bez zmiany kwantu. |
+| **`qwen4-uncensored-hermes`** *(+ `-loop-hermes`)* | 4-bit `oQ4e` + `qwen4-hermes` LoRA + DFlash2 | ~`20–34 GB` | `splash_128g` (`max`) | Lżejszy wariant VLM `1M` (`145+ tok/s`), gdy potrzebujesz więcej wolnego RAM. |
+| **`qwen4-official-hermes`** | Oficjalny 8-bit `oQ8e` Alibaby + LoRA | ~`58 GB` | `splash_128g` (`max`) | Czyste, nieabliterowane wagi Alibaby do recenzji i wymagającej logiki. |
+| **`qwen4-swift-hermes`** | 8-bit UkisAI (`-54%` `<think>`) + LoRA | ~`58 GB` | `splash_128g` (`max`) | Krótkie, natychmiastowe myślenie przy zachowaniu pełnego 8-bit VLM. |
+| **`nemochonk-nano-95b`** *(profil `office-pl`)* | Mistral 5 Nano 95B `oQ4e` + `tlwu/DFlash2` | ~`55 GB` | **`splash_128g_med`** (`medium`, limit `4096`) | **Polszczyzna, biuro, faktury JSON, VLM `1M`** (**4/5 PASS**, **`81–137 tok/s`**, śr. `95,3 tok/s`). |
+| **`nemochonk-nano-95b-uncensored`** | Mistral 5 Nano MXFP4+BF16 + `tlwu/DFlash2` | ~`63 GB` | **`splash_128g_med`** (`medium`, limit `4096`) | Bezstratne BF16 dense/Vision bez cenzury (**`74,4 tok/s`** w Splashu vs `49–56` w oMLX). |
+| **`muse-glimmer-1.5`** / **`inkling2-mini-hermes`** / **`qwen38-27b-hermes`** / **`qwen38-flash-next`** / **`ternary-bonsai-27b`** | DFlash2 / LoRA wg profilu | `8 – 120 GB` | `splash_128g` / `splash_152g` | Specjalistyczne alternatywy (Dense 30B, lekki 16 GB, 27B, 120 GB Flash-Next + DFlash2, 8 GB 2-bit). |
 
 ### Przełączanie Wariantów Kompresji i Serwera (`switch-variant.sh`)
 W katalogu konfiguracyjnym (`~/Desktop/Devel/omlx_hermes_config`) znajduje się skrypt zarządzający zachowaniem pamięci i kompresora kontekstu:
@@ -99,7 +113,7 @@ Narzędzie bada historię użycia modeli w logach oMLX oraz bazie Hermesa, propo
 
 ## 2. Dobór Modeli pod Kątem Ról (Use Cases)
 
-Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **30 modeli oMLX + 1 `splash/default` w Hermesie (`32` w oMLX)**.
+Poniżej znajduje się zestawienie **7 ról użytkowników** wraz z przypisaniem najlepszych modeli spośród **30 modeli `omlx` + 13 `splash` (`:8002`) + 1 `splash_gui` (`:8001`) w Hermesie (`32 + 13 + 1` w OpenCode)**.
 
 ```mermaid
 flowchart TD
@@ -122,8 +136,8 @@ flowchart TD
 | :--- | :--- | :--- |
 | **🏆 Lider: duże projekty, refaktoring, trudne algorytmy (Okno 1M)** | **`Qwen4-35B-A3B-oQ8e-mtp`** | **Absolutny lider konfiguracji:** pełny 8-bit `oQ8e` MoE VLM (`58.8 GB` RAM, pełne okno **`1M`** w `~70 GB` łącznie!), **4/4 PASS** w `--stages all` (`401.4s`, szczyt **`156.5 tok/s`** z `incoai` DFlash2). |
 | **⚡ Szybki coding bez „overthinkingu” (`-56.6%` `<think>`, 1M)** | **`Swift-Qwen4-35B-A3B-MLX-8bit`** | Pełny 8-bit VLM (`57.6 GB` RAM) dotrenowany przez UkisAI: **`1.85×` szybszy** w kodowaniu (`7.34s` vs `13.59s`) i **`185.0 tok/s`** na ekstrakcji JSON. |
-| **🔥 Duży model 95B/1M (Mistral 5 Nano, świetny PL)** | **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** | 95.2B MoE / 6.7B akt. w MXFP4 (`54.6 GB` RAM, `1M`, VLM, MTP `74.6%`): **`84.0–96.1 tok/s`** na `oMLX 0.8.8/0.8.9`, TTFT `0.02–0.33s`. |
-| **✨ Gęsty 30B/1M (Meta Dense + DFlash2)** | **`Muse-Glimmer-1.5-30B-oQ6e`** | Gęsty 30B 6-bit iMatrix (`29.24 GB` RAM z DFlash2): **`60.0–63.6 tok/s`** na `oMLX 0.8.9` (`2.73×` przyspieszenie). |
+| **🔥 Duży model 95B/1M (Mistral 5 Nano, świetny PL)** | **`nemochonk-nano-95b`** *(Splash)* / **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** | 95.2B MoE / 6.7B akt. w MXFP4 (`54.6 GB` RAM, `1M`, VLM): **`95,3 tok/s` śr.** (`81–137 tok/s`, **4/5 PASS** na `medium`) w `Splash 1.9.3-m1` + `tlwu/DFlash2` oraz `84–96 tok/s` w oMLX. |
+| **✨ Gęsty 30B/1M (Meta Dense + Tree DFlash)** | **`Muse-Glimmer-1.5-30B-oQ6e`** | Gęsty 30B 6-bit iMatrix (`27–29 GB` RAM z Tree DFlash `d15`): **`64,1–86,6 tok/s`** na `oMLX 0.8.10.dev2` (100% JSON, równoległy silnik profilu `office`). |
 | **Najcięższe problemy algorytmiczne i druga opinia (320B MoE)** | **`GLM-5.3-Flash-oQ4e-mtp`** *(SSD)* / **`ERNIE-5.5-Flash-Preview`** *(`[HDD]`)* | `GLM-5.3` (`174.7 GB` RAM + `incoai/GLM-5.3-Flash-DFlash2`: **`33.1–40.8 tok/s`**, `86.6–92.9%` akceptacji) bezbłędnie zdaje najtrudniejsze zadania (`bugfix_dpll`). |
 | **Planowanie architektoniczne (6-bit VLM)** | **`Qwen3.8-Flash-Next-oQ6e-mtp`** | Domyślny agent `plan` w OpenCode (`141.1 GB` RAM, `60.3–100.3 tok/s`) współpracujący z egzekutorem `Qwen4-35B-A3B-oQ8e-mtp`. |
 
@@ -189,7 +203,7 @@ hermes -m UI-Venus-1.5-30B-A3B-qx86-hi-mlx -z "Przeanalizuj plik ./mockup_dashbo
 
 | Zastosowanie | Rekomendowany Model | Dlaczego ten model? |
 | :--- | :--- | :--- |
-| **🏆 Szybki asystent 1M bez długiego czekania** | **`Swift-Qwen4-35B-A3B-MLX-8bit`** / **`splash/default` (`Looped T=3`)** | Krótkie, konkretne rozumowanie (`Swift` `-56.6%` `<think>`) albo tryb `Looped T=3` na `:8001` z LoRA `qwen4-hermes` i dostępem przez Cherry Studio. |
+| **🏆 Szybki asystent 1M bez długiego czekania** | **`assistant`** (`splash/qwen4-huihui-hermes`, `reasoning: low`) / **`qwen4-swift-hermes`** | Natychmiastowe odpowiedzi TTS-friendly w trybie zero-swap na `Splash 1.9.3-m1` (`147–275 tok/s`) albo `Swift` (`-56%` `<think>`). |
 | **Naturalny język polski i szeroka wiedza ogólna (95B/1M)** | **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** | `54.6 GB` RAM, `84–96 tok/s`, świetna polszczyzna i obsługa obrazów. |
 | **Domyślny flagowiec do wszystkiego** | **`Qwen3.8-Flash-Next-oQ5e-mtp`** | Domyślny model startowy Hermesa (`~119.9 GB` RAM, `67.5–97 tok/s`). |
 | **Asystent głosowy i audio (Any-to-Any)** | **`gemma-4-12B-it-oQ8e-mtp`** | Natywna obsługa tekstu, obrazu i **audio** (`13.0 GB` RAM, **`51.4–68.4 tok/s`**). |
@@ -208,21 +222,21 @@ hermes -m UI-Venus-1.5-30B-A3B-qx86-hi-mlx -z "Przeanalizuj plik ./mockup_dashbo
 
 ---
 
-## 3. Wielka Ściąga: Katalog Wszystkich 30 Modeli oMLX + 1 Splash w Hermesie (`32` w oMLX)
+## 3. Wielka Ściąga: Katalog Modeli w Hermesie (`13` Splash `:8002` + `30` oMLX `:8000`, `32` w oMLX)
 
 | # | Nazwa Modelu (`hermes -m ...`) | Kategoria | Okno | RAM | Vision | Kiedy wybierać? |
 | :-: | :--- | :--- | :---: | :---: | :---: | :--- |
-| S | **`--provider splash -m default`** *(4 modele w Splash `:8001`)* | 🔁 **Splash Looped `T=3`** | **1M** | `20–35 GB` | Zależy od modelu | Uniwersalny alias kierujący na aktywny model w `SplashControl` (`Uncensored-oQ4e`, `oQ8e`, `Huihui-oQ8e` lub `43GB` text-only). |
+| S | **`--provider splash -m <profil>`** *(13 profili `llama-swap :8002` + `splash_gui/default`)* | 🔀 **Splash `1.9.3-m1` + LoRA** | **1M** | `20–63 GB` | Zależy od modelu | Główna ścieżka dzienna: **`qwen4-huihui-hermes`** (**5/5**, `147–275 tok/s`), **`nemochonk-nano-95b`** (`medium`, **4/5**, `81–137 tok/s`), `qwen4-swift-hermes`, `muse-glimmer-1.5` i inne (auto-swap `:8002` → `:8001`). |
 | 1 | **`Qwen4-35B-A3B-oQ8e-mtp`** | 🏆 **Lider 1M (oficjalny Q8)** | **1M** | ~58.8 GB | **Tak** | Czyste wagi Alibaby 8-bit + `incoai` DFlash2, **4/4 PASS** (`401.4s`, szczyt **`156.5 tok/s`**), `1M` w `~70 GB` RAM. |
-| 2 | **`Swift-Qwen4-35B-A3B-MLX-8bit`** | ⚡ **Szybki 8-bit (`-54%` think)** | **1M** | ~57.6 GB | **Tak** | Post-training UkisAI eliminujący overthinking (`1.85×` szybciej w kodowaniu, **`185.0 tok/s`** na JSON). |
-| 3 | **`Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** | 🔓 **Pełny 8-bit Abliterated** | **1M** | ~58.6 GB | **Tak** | Technicznie bliźniaczy do oficjalnego `oQ8e` (VLM + MTP), ale bez odmów (`147.2 tok/s`, TTFT `0.23s`). |
-| 4 | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | 🔓 **Rekord `178 tok/s` (4-bit)** | **1M** | ~34.0 GB | **Tak** | Najlżejszy Qwen 4 z wizją, **3/3 PASS** (`141.2s`, `bugfix_fs` `19.9s`), domyślny w SplashControl (`~20 GB`). |
+| 2 | **`Swift-Qwen4-35B-A3B-MLX-8bit`** | ⚡ **Szybki 8-bit (`-54%` think)** | **1M** | ~57.6 GB | **Tak** | Post-training UkisAI eliminujący overthinking (`1.85×` szybciej w kodowaniu, **`185.0 tok/s`** na JSON; też w Splashu `qwen4-swift-*`). |
+| 3 | **`Huihui-Qwen4-35B-A3B-abliterated-oQ8e-mtp`** | 🥇 **Lider Codzienny 8-bit Abliterated** | **1M** | ~58.6 GB | **Tak** | Technicznie bliźniaczy do oficjalnego `oQ8e` (VLM + MTP), bez odmów; w Splash `1.9.3-m1` + LoRA: **5/5 PASS** w `63,7 s` (**`147–275 tok/s`**). |
+| 4 | **`Qwen4-35B-A3B-Uncensored-oQ4e-mtp`** | 🔓 **Rekord `178 tok/s` (4-bit)** | **1M** | ~34.0 GB | **Tak** | Najlżejszy Qwen 4 z wizją, **3/3 PASS** (`141.2s`), `145+ tok/s` na Splash `1.9.3-m1`. |
 | 5 | **`Qwen4-35B-A3B-abliterated-MLX-43GB`** | 🔓 **Mieszany 4/5/6/8-bit** | **1M** | ~41.7 GB | **Nie** | Zwięzły text-only abliterated (**3/3 PASS** w `140.1s`, tylko `11` tur, bez wizji). |
-| 6 | **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** | 🔥 **Mistral 5 Nano 95B/1M** | **1M** | ~54.6 GB | **Tak** | MXFP4 + MTP (`74.6%`), **`84.0–96.1 tok/s`** na `oMLX 0.8.8/0.8.9`, świetny PL. |
-| 7 | **`NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP`** | 🔓 **Mistral 5 Nano Uncensored** | **1M** | ~63.4 GB | **Tak** | MXFP4 + bezstratne BF16 (dense/attention/Vision/MTP), `30.1–30.6 tok/s`. |
-| 8 | **`Muse-Glimmer-1.5-30B-oQ6e`** | ✨ **Meta Dense 30B/1M + DFlash2** | **1M** | ~29.2 GB | **Tak** | 6-bit iMatrix + DFlash2 na `oMLX 0.8.9`: **`60.0–63.6 tok/s`** (`2.73×` szybciej). |
-| 9 | **`Qwen3.8-Flash-Next-oQ5e-mtp`** | ⭐ **Domyślny Hermes** | 256k | ~119.9 GB | **Tak** | Sprawdzony balans jakości i prędkości (`oQ5e` + Lightning MTP, `67.5–97 tok/s`). |
-| 10 | **`Qwen3.8-Flash-Next-oQ6e-mtp`** | 🧠 **Agent `plan` OpenCode** | 256k | ~141.1 GB | **Tak** | Wyższa 6-bitowa precyzja do planowania architektury (`60.3–100.3 tok/s`). |
+| 6 | **`NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`** | 🇵🇱 **Mistral 5 Nano 95B/1M (`office-pl`)** | **1M** | ~54.6 GB | **Tak** | MXFP4 + `tlwu/DFlash2`: **`95,3 tok/s`** śr. (`81–137 tok/s`, **4/5 PASS** na `medium`) w Splashu / `84–96 tok/s` w oMLX; wzorowa polszczyzna i JSON. |
+| 7 | **`NemoChonk-Nano-95B-A7B-Uncensored-MLX-MXFP4-BF16-Vision-MTP`** | 🔓 **Mistral 5 Nano Uncensored** | **1M** | ~63.4 GB | **Tak** | MXFP4 + bezstratne BF16: **`49,0–56,0 tok/s`** w `oMLX 0.8.10.dev2` (`+63–83%` po fixie `#7224`) i **`74,4 tok/s`** w `Splash 1.9.3-m1`. |
+| 8 | **`Muse-Glimmer-1.5-30B-oQ6e`** | ✨ **Meta Dense 30B/1M (`office`)** | **1M** | ~27–29 GB | **Tak** | 6-bit iMatrix + Tree DFlash `d15` w `oMLX 0.8.10.dev2`: **`64,1–86,6 tok/s`**, 100% JSON, `-61%` zapisów SSD z `cache_compression: true`; działa równolegle obok Splasha! |
+| 9 | **`Qwen3.8-Flash-Next-oQ5e-mtp`** | ⭐ **Domyślny fallback oMLX** | 256k | ~119.1 GB | **Tak** | `oQ5e` + `incoai/Qwen3.8-Flash-Next-DFlash2`: **`60,6–72,6 tok/s`** (`2,59–2,71 tok/cykl`, `3/5 PASS` w `314,3 s`). |
+| 10 | **`Qwen3.8-Flash-Next-oQ6e-mtp`** | 🧠 **Agent `plan` OpenCode (6-bit)** | 256k | ~140.0 GB | **Tak** | `oQ6e` + `incoai/Qwen3.8-Flash-Next-DFlash2`: **`67,2–88,1 tok/s`** (`3,84 tok/cykl`, `3/5 PASS` w `287,3 s` — szybszy niż `oQ5e`!). |
 | 11 | **`GLM-5.3-Flash-oQ4e-mtp`** | 🏛️ **Kolos 320B MoE (SSD)** | 256k | ~174.7 GB | **Tak** | 320B MoE + `incoai/GLM-5.3-Flash-DFlash2` (`33.1–40.8 tok/s`, TTFT `0.16–0.22s`). |
 | 12 | **`Inkling-2-Mini-oQ4e-mtp`** | ⚡ **Lekki VLM (natywny DFlash2)** | 256k | ~16.3 GB | **Tak** | **3/3 PASS**, **`64.5 tok/s`**, DFlash2 do `95.4%`. |
 | 13 | **`Inkling-2-Mini-oQ4e-mtp-SPLASH`** | ⚡ **Lekki VLM (Splash w oMLX)** | 256k | ~23.1 GB | **Tak** | `external_engine: splash`, **3/3 PASS**, **`97.9 tok/s` śr.** (`100.0 tok/s` @70.8k). |

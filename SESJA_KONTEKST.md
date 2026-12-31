@@ -1,5 +1,8 @@
 # 🧠 Kontekst Sesji Projektowej: oMLX & Hermes Setup
 
+> [!NOTE]
+> **Dokument archiwalny (sierpień–listopad 2026):** Ten plik zachowuje pierwotną historię budowy projektu (era `Qwen3.5-122B` i pierwszych 15 modeli). Aktualny stan stosu (`oMLX 0.8.10.dev2`, `Splash M1 1.9.3-m1`, `llama-swap v287`, **6 profili Hermesa**, `Qwen4`, `NemoChonk-Nano`, `Muse-Glimmer`) znajdziesz w [`README.md`](README.md), [`konfiguracja-modeli.md`](konfiguracja-modeli.md) oraz [`GEMINI.md`](GEMINI.md).
+
 **Data sesji:** 30–31 sierpnia 2026  
 **Lokalizacja projektu:** `/Users/wojcio/Desktop/omlx_hermes_config`  
 **Zdalne repozytorium:** [https://github.com/wojcio/omlx_hermes_setup.git](https://github.com/wojcio/omlx_hermes_setup.git)  
