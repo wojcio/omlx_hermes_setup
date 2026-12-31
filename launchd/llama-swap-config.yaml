@@ -314,7 +314,7 @@ models:
       --max-context 1M
 
   "qwen38-flash-next":
-    name: "Qwen3.8 Flash-Next oQ5e (120 GB · 256K · VLM)"
+    name: "Qwen3.8 Flash-Next oQ5e · DFlash2 (120 GB · 256K · VLM)"
     proxy: http://127.0.0.1:8001
     checkEndpoint: /health
     useModelName: "default"
@@ -322,6 +322,7 @@ models:
       ${splash_152g}
       --model GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp
       --model-dir ${models_dir}/GBP-DE/Qwen3.8-Flash-Next-oQ5e-mtp
+      --draft-model ${models_dir}/incoai/Qwen3.8-Flash-Next-DFlash2
       --max-context 262144
 
   "ternary-bonsai-27b":

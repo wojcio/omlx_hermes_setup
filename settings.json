@@ -31,7 +31,8 @@
     ],
     "model_dir": "/Users/wojcio/.lmstudio/models",
     "model_fallback": false,
-    "hide_helper_models": false
+    "hide_helper_models": false,
+    "single_model_mode": false
   },
   "memory": {
     "prefill_memory_guard": false,
@@ -53,6 +54,7 @@
   "cache": {
     "enabled": true,
     "hot_cache_only": false,
+    "cache_compression": true,
     "gdn_ssd_split_enabled": false,
     "gdn_snapshot_storage": "embedded",
     "gdn_ssd_pending_max_size": "512MB",
@@ -106,7 +108,8 @@
   },
   "logging": {
     "log_dir": null,
-    "retention_days": 7
+    "retention_days": 7,
+    "save_to_disk": true
   },
   "claude_code": {
     "mode": "cloud",
@@ -121,6 +124,7 @@
     "openclaw_model": null,
     "hermes_model": "Qwen3.8-Flash-Next-oQ5e-mtp",
     "pi_model": null,
+    "omp_model": null,
     "vibe_model": null,
     "copilot_model": null,
     "dsh_model": null,
@@ -130,6 +134,7 @@
     "markitdown_max_file_size_mb": 25,
     "markitdown_max_files_per_request": 5,
     "markitdown_pdf_processing_engine": "markitdown",
+    "macos_say_enabled": false,
     "web_search_provider": "ddgs",
     "web_search_brave_api_key": "",
     "web_search_searxng_url": "",
@@ -140,14 +145,16 @@
     "web_search_content_max_chars": 20000,
     "splash_path": null,
     "splash_kv_format": "int8",
+    "splash_activations": "bf16",
     "splash_max_memory_gb": null,
     "splash_ssd_cache_gb": null,
+    "splash_sparse_kv_memory_gb": null,
     "splash_ane_prefill": true,
-    "splash_activations": "bf16",
-    "macos_say_enabled": false,
-    "latest_transformers_enabled": false,
     "splash_max_concurrent_requests": null,
-    "transformers_engine_enabled": false
+    "splash_strict_thinking": false,
+    "splash_exact_cached_states": false,
+    "transformers_engine_enabled": false,
+    "latest_transformers_enabled": false
   },
   "ui": {
     "language": "en",
