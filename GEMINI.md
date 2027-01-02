@@ -43,7 +43,13 @@ Ten katalog (`/Users/wojcio/Desktop/Devel/omlx_hermes_config`) zawiera centraln�
    - Wszelkie modyfikacje plików konfiguracyjnych wykonuj w tym katalogu, a następnie synchronizuj do `~/.hermes/config.yaml` oraz `~/.omlx/` za pomocą `./switch-variant.sh`.
    - Zmiany zatwierdzaj i wypychaj do repozytorium GitHub: `https://github.com/wojcio/omlx_hermes_setup.git`.
 
-## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026)
+## 🔄 Ostatnie Zmiany i Stan Projektu (Grudzień 2026 / Styczeń 2027)
+- **Upgrade `oMLX 0.8.10rc1` (build `4778`) & wdrożenie Dual ANE Acceleration dla `Qwen4` (`+24,63%`) i `Qwen3.8-Flash-Next-oQ5e` (`+15,41%`, 2 Stycznia 2027):**
+  * **Auto-tuner ANE (`#6808`) na M2 Ultra (podwójny Neural Engine):**
+    - `Qwen4-35B-A3B-oQ8e-mtp`: **`2 230,4 → 2 779,7 tok/s`** (**`+24,63%`** prefillu, `dual_ane: true`, `causal_pipeline: true`, `tail_padding_min_tokens: 1644`, `mlp_fraction: 0.53`, `gdn_fraction: 0.5`, `cpu_enabled: false`). Zastosowano do wszystkich 5 modeli `Qwen4-35B-A3B` (`~/.omlx/model_settings.json` + 3 pliki `model_settings*.json` w repo). Live smoke test na 5,3K promptu potwierdził jednoczesne działanie Dual ANE + `DFlash2` (`2 427,2 tok/s`, rozgrzewanie 80 procedur z cache w **`0,3 s`**).
+    - `Qwen3.8-Flash-Next-oQ5e-mtp` (`119,1 GiB` = `62%` RAM): **`949,6 → 1 095,9 tok/s`** (**`+15,41%`** prefillu, `tail_padding_min_tokens: 1775`) — zastosowano w live + repo `model_settings*.json`.
+    - `Qwen3.8-Flash-Next-oQ6e-mtp` (`142,23 GiB` = `74,1%` RAM): zablokowany przez zahardkodowany próg `_ANE_BANK_RETRY_MAX_MEMORY_FRACTION = 0.70` (`134,4 GiB` na 192 GB) — pozostawiono `qwen35_ane_prefill_enabled: false` i zgłoszono issue [`jundot/omlx#7452`](https://github.com/jundot/omlx/issues/7452) z propozycją `max(total * 0.70, total - 24 GiB)` + konfigurowalny próg `total - 16 GiB`.
+  * Włączono **`cache.ane_compile_cache: true`** w `~/.omlx/settings.json` i `settings.json` w repo.
 - **Kompleksowy audyt i synchronizacja całej dokumentacji `.md` z rzeczywistym stanem stosu (31 Grudnia 2026):**
   * Zaktualizowano 7 plików (`README.md`, `HowTo_JakUzywac.md`, `konfiguracja-modeli.md`, `Qwen4.md`, `skill_kompresor.md`, `GEMINI.md`, notka archiwalna w `SESJA_KONTEKST.md`) do realnego stanu na 31.12.2026 (`oMLX 0.8.10.dev2` build `4731`, `Splash M1 1.9.3-m1`, `SplashControl v1.42.0`, `llama-swap v287 :8002` z 21 profilami i 6 LoRA `harness-hub`, `Hermes Agent v1.1.2` z 6 profilami, `OpenCode v2.6.7`, `cache_compression: true`, 4-way benchmark jakościowy i nowe draftery DFlash2).
   * **Watchlista R&D:** Dodano [`erfanzar/inferrax`](https://github.com/erfanzar/inferrax) (Rust + Metal, SLRU `--expert-cap`, Zero-RAM SSD cache — śledzenie stabilizacji Metal 3.2 M1–M4, issues `#58`/`#66`, LoRA) oraz odchudzonego `NemoChonk-Flash 422B Q3` do radaru agenta `research` (`hermes_profiles/research/SOUL.md`, `weekly-omlx-radar` cron) oraz do głównej watchlisty w `/Users/wojcio/GEMINI.md`.

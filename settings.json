@@ -63,7 +63,7 @@
     "ssd_cache_max_size": "auto",
     "hot_cache_max_size": "0",
     "hot_cache_write_through": false,
-    "ane_compile_cache": false,
+    "ane_compile_cache": true,
     "initial_cache_blocks": 256
   },
   "auth": {
